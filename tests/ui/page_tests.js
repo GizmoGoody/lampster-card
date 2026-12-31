@@ -1,14 +1,13 @@
 // The Lampster card's page tests, in the real Home Assistant with its own
 // frontend. The lamps are stand-ins in fixed states (see devices.json):
-// nothing here reaches a real lamp. The IDs are those in tests/SPEC.md. The
-// tests every card takes (cardUi.standard) come with the views and options
-// they test.
+// nothing here reaches a real lamp. The IDs are those in tests/SPEC.md, after
+// the tests every card takes (cardUi.standard).
 (() => {
-  const { deep, expect, expectEqual, formOf, gallery, hass, host, isShown, lovelace, realClick, setForm, show, sleep, test, tileEditorIn, tileOf, until } = window.cardUi;
+  const { deep, expect, expectEqual, formOf, gallery, hass, host, isShown, lovelace, realClick, setForm, show, sleep, standard, test, tileEditorIn, tileOf, until } = window.cardUi;
   const lamp = "light.lampster";
   const feature = (...types) => types.map((type) => ({ type }));
   const all = feature("light-brightness", "light-color-temp", "light-color-favorites", "light-effect", "toggle");
-  const large = { entity: lamp, features: all, features_position: "inline" };
+  const large = { entity: lamp, features: all, features_position: "inline", views: { card_load: "expanded" } };
   const consoleStyle = { features_options: { style: "console" } };
   const inConsole = { ...large, ...consoleStyle };
   const head = (card) => decodeURIComponent(deep(deep(tileOf(card), "ha-tile-icon")[0], "img")[0]?.src ?? "");
@@ -29,16 +28,8 @@
     return found;
   };
 
-  // Home Assistant's own editor, hosted the same way: its page errors are not the card's
-  test("control: Home Assistant's tile card editor, hosted the same way", async () => {
-    expect(lovelace(), "no lovelace object found on the dashboard");
-    const helpers = await window.loadCardHelpers();
-    helpers.createCardElement({ type: "tile", entity: lamp });
-    await customElements.whenDefined("hui-tile-card");
-    const { editor } = host(await customElements.get("hui-tile-card").getConfigElement(), { type: "tile", entity: lamp });
-    await until(() => editor.shadowRoot?.querySelector("ha-form"), "the tile card's editor");
-    await sleep(500);
-  }, { control: true });
+  // The tests every card takes, with the control: Home Assistant's own editor, hosted the same way
+  standard({ config: { entity: lamp, features: [{ type: "light-brightness", views: { compact: true } }, { type: "light-color-favorites" }] } });
 
   test("C-1, C-3 tile: the lamp's name, and the head with the light's color in place of the icon", async () => {
     const card = await show({ entity: lamp });
@@ -57,9 +48,41 @@
     }
   });
 
-  test("C-5 size: the tile card's own grid options", async () => {
-    const card = await show(large);
-    expectEqual(card.getGridOptions(), tileOf(card).getGridOptions(), "the grid options");
+  test("C-5, V-11 size: as high as its view, and the full width with a feature beside the name", async () => {
+    localStorage.clear();
+    const { views, ...collapsed } = large;
+    const card = await show(collapsed);
+    const height = () => card.getBoundingClientRect().height;
+    await until(() => height() > 40 && height() < 70, `one row when it is collapsed (${height()} px)`);
+    const options = card.getGridOptions();
+    expect(options.columns === 12 && options.rows === "auto", `the grid options (${JSON.stringify(options)})`);
+    localStorage.clear();
+    const open = await show(large);
+    await until(() => open.getBoundingClientRect().height > 150, "more rows when it is expanded");
+  });
+
+  test("V-6 icon tap: toggles the lamp, and changes no view", async () => {
+    localStorage.clear();
+    const card = await show({ entity: lamp, features: feature("light-brightness") });
+    const calls = [];
+    card.hass = { ...hass(), callService: async (...call) => { calls.push(call); } };
+    await realClick(await until(() => deep(tileOf(card), "ha-tile-icon")[0], "the head"));
+    await until(() => calls.length, "the lamp to be toggled");
+    expect(["light", "homeassistant"].includes(calls[0][0]) && /^(toggle|turn_off)$/.test(calls[0][1]) && calls[0][2].entity_id === lamp, `the action performed (${JSON.stringify(calls)})`);
+    await sleep(400);
+    expect(!deep(tileOf(card), "hui-card-feature").length, "the view changed");
+  });
+
+  test("V-8 compact switches: named as Home Assistant names the features, and kept by its editor", async () => {
+    const { editor, saved, tile, section, form } = await editorFor({ entity: lamp, features: feature("light-brightness", "light-color-favorites") });
+    await section("Views");
+    const labels = await until(() => { const found = deep(editor, "#compact ha-selector-boolean").length === 2 && editor.shadowRoot.getElementById("compact").schema.map((s) => s.label); return found; }, "two switches");
+    expect(labels.every((label) => /^[A-Z]/.test(label)), `the features' names (${labels.join(", ")})`);
+    setForm(await form("compact"), { 1: true });
+    await until(() => saved.at(-1)?.features[1].views?.compact === true, "the switch to be saved");
+    setForm(formOf(tile), { color: "red" });
+    await until(() => saved.at(-1).color === "red", "a tile option to be saved");
+    expectEqual(saved.at(-1).features, [{ type: "light-brightness" }, { type: "light-color-favorites", views: { compact: true } }], "the features saved");
   });
 
   test("C-6 new card: starts with The Lampster", async () => {
@@ -194,7 +217,7 @@
   const colors = (group, names) => names.map((name) => `${group}_${name}`);
   const styles = ["none", "polished", "brushed", "rusted", "painted", ...colors("army", ["black", "blue", "gold", "green", "red", "white"]),
     ...colors("artsy", ["black", "gold", "green", "red", "white"]), ...colors("color", ["black", "blue", "gold", "green", "red"])];
-  const inline = { features: feature("light-brightness"), features_position: "inline" };
+  const inline = { features: feature("light-brightness"), features_position: "inline" }; // the gallery shows every card expanded
   // Texts below 4.5:1, as they have been since v1.0.0: left out only until the
   // owner has decided on their colors
   const undecided = (selector) => ({ unmeasured: { selector, reason: "below 4.5:1 since v1.0.0, to be decided by the owner" } });

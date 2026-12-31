@@ -2,7 +2,8 @@
  * Checks of how a card is drawn, for every page that draws cards. addCard()
  * puts a card on the page; checkLooks() checks them all, by the IDs in
  * tests/SPEC.md. The pages name the options of the groups without their
- * group (style: the finish); grouped() is the configuration they stand for.
+ * group (style: the finish); grouped() is the configuration they stand for,
+ * with every feature shown.
  */
 const cards = [];
 window.features = (...types) => types.map((type) => ({ type }));
@@ -12,7 +13,7 @@ window.grouped = ({ style: finish, paint_color, head_color, pattern, features_st
   const given = (options) => Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined));
   const style = given({ finish, paint_color, head_color, pattern }), features_options = given({ style: features_style });
   return {
-    type: "custom:lampster-card", entity: "light.the_lampster", ...config,
+    type: "custom:lampster-card", entity: "light.the_lampster", ...config, views: { card_load: "expanded", ...config.views },
     ...(Object.keys(style).length ? { style } : {}), ...(Object.keys(features_options).length ? { features_options } : {}),
   };
 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { convert } from "../../src/card/convert";
-import { checkConfig, minimal, settings, tileConfig } from "../../src/card/options";
+import { checkConfig, compactNote, innerTileConfig, minimal, settings, tileConfig } from "../../src/card/options";
 import { drawStyle } from "../../src/lampster/drawing";
 import { fastenerPositions, parseSpacing } from "../../src/lampster/fasteners";
 import { headPicture, lensColor } from "../../src/lampster/head";
@@ -90,8 +90,29 @@ describe("C-1, C-7, E-1, E-5 options", () => {
     expect(error({ fasteners: { size: 3 } })).toBe("Unknown option: fasteners.size. Use type, color or spacing");
     expect(error({ fasteners: { spacing: 3 } })).toMatch(/^Unknown fasteners\.spacing: 3\. Use 0, 2, 4, 8, 16, 32, 64, 0E, .*or 64E$/);
     expect(error({ features_options: { style: "channel" } })).toBe("Unknown features_options.style: channel. Use match, flat or console");
-    expect(error({ finish: "rusted" })).toBe("Unknown option: finish. Use style, fasteners or features_options");
+    expect(error({ finish: "rusted" })).toBe("Unknown option: finish. Use style, fasteners, features_options or views");
     expect(error({ features_position: "inline", view_layout: {}, visibility: [] })).toBe("");
+  });
+});
+
+describe("V-1, V-2, V-6, V-8 views", () => {
+  const features = [{ type: "light-brightness" }, { type: "toggle", views: { compact: true } }];
+  it("gives the tile card the features of the view", () => {
+    const shown = (view: "collapsed" | "compact" | "expanded") => innerTileConfig({ entity, features }, view).features;
+    expect([shown("collapsed"), shown("compact"), shown("expanded")]).toEqual([undefined, [features[1]], features]);
+  });
+  it("gives the tile card actions it can do", () => {
+    const { tap_action, icon_tap_action, double_tap_action, hold_action } = innerTileConfig({ entity, hold_action: { action: "toggle-lamp" } }, "collapsed");
+    expect([tap_action.action, icon_tap_action, double_tap_action.action, hold_action]).toEqual(["fire-dom-event", { action: "toggle" }, "fire-dom-event", { action: "toggle" }]);
+    expect(innerTileConfig({ entity, tap_action: { action: "more-info" } }, "collapsed").tap_action).toEqual({ action: "more-info" });
+  });
+  it("saves no view option at its default", () => {
+    const off = [{ type: "toggle", views: { compact: false } }];
+    expect(minimal({ entity, features: off, views: { card_load: "collapsed" }, tap_action: { action: "view-compact" }, icon_tap_action: { action: "toggle-lamp" } })).toEqual({ entity, features: [{ type: "toggle" }] });
+  });
+  it("notes a compact view without a feature", () => {
+    expect(compactNote({ entity, features: [features[0]] })).toMatch(/^The compact view shows no feature yet/);
+    expect([compactNote({ entity, features }), compactNote({ entity })]).toEqual(["", ""]);
   });
 });
 

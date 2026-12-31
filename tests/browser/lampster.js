@@ -17,5 +17,7 @@ window.DEVICES = {
   dev_desk: lamp("Desk lamp", OTHER_LAMP, "sensor.desk_connection"),
   dev_hue: { name: "Bulb", platform: "hue", entities: [["light.bulb", null, "on"]] },
 };
-window.makeHass = (changes = {}) => makeHassFrom(DEVICES, changes);
+// The names Home Assistant gives its features (one is left out, as in a language without it)
+const NAMES = { "ui.panel.lovelace.editor.features.types.light-brightness.label": "Brightness" };
+window.makeHass = (changes = {}) => ({ ...makeHassFrom(DEVICES, changes), localize: (key) => NAMES[key] ?? "" });
 window.features = (...types) => types.map((type) => ({ type }));

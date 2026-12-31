@@ -14,12 +14,18 @@
  * Every tile card option works the same way here. The card's own options
  * are in groups (see options.ts). Finish "none" keeps the tile card's own
  * look from the theme and adds only the head and the fasteners.
+ *
+ * Views: Collapsed shows the title row, Compact also the features turned on
+ * for it, and Expanded every feature. Only an interaction changes the view.
  */
 import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { styleMap } from "lit/directives/style-map.js";
-import { DOMAIN, EDITOR_TYPE } from "../const";
-import type { Config, HassEntity, HomeAssistant, TileCard } from "@gizmogoody/card-package";
+import {
+  amongFeatures, cardActionFrom, CardMemory, InnerTile, nextView,
+  type Config, type HassEntity, type HomeAssistant, type TileCard, type View,
+} from "@gizmogoody/card-package";
+import { CARD_TYPE, DOMAIN, EDITOR_TYPE } from "../const";
 import { resolveColor, rgbOf } from "../lampster/colors";
 import { drawStyle, GLOSS, textureFilters, type Look } from "../lampster/drawing";
 import { fastenerPositions, fastenerSymbols, parseSpacing } from "../lampster/fasteners";
@@ -28,8 +34,11 @@ import {
   bezelOf, controlRadius, drawnRadius, findDeep, isTemperature, layoutSignature, styleControl, styleSlider,
   type Area, type Box, type Controls,
 } from "./controls";
-import { cardNotice, convert, convertStyles } from "./convert";
-import { checkConfig, MATCH, settings, tileConfig, type Settings } from "./options";
+import { convert, CONVERTED } from "./convert";
+import { cardNotice, noticeStyles } from "./notice";
+import {
+  cardLoadOf, checkConfig, compactNote, featuresOf, innerTileConfig, INTERACTIONS, MATCH, PREVIEW_VIEW, settings, viewChanges, type Settings,
+} from "./options";
 import { cardStyles } from "./styles";
 
 /** What the card draws around the tile card, for its size and its controls' places. */
@@ -45,7 +54,7 @@ interface Drawing {
 let instances = 0;
 
 export class LampsterCard extends LitElement {
-  static override styles = [cardStyles, convertStyles];
+  static override styles = [cardStyles, noticeStyles];
 
   // Keeps the ids inside the drawings unique on the page
   private _prefix = `lc${instances++}`;
@@ -56,7 +65,15 @@ export class LampsterCard extends LitElement {
   private _hass?: HomeAssistant;
   private _preview?: boolean;
   private _layout?: string;
-  private _tile?: TileCard;
+  private _view: View = "collapsed";
+  private _memory?: CardMemory;
+  // Where the last interaction started: one between the features changes no view
+  private _tapAt?: { x: number; y: number };
+  private _inner = new InnerTile(() => {
+    this._tile!.classList.add("tile");
+    this.requestUpdate();
+    void this._afterTileUpdate();
+  });
   private _drawing: Drawing = { styled: false, bg: "", texture: "", gloss: "", channels: [], fasteners: "" };
 
   // The head: its housing's color, and the state object the tile card sees
@@ -97,33 +114,22 @@ export class LampsterCard extends LitElement {
     this._converted = config !== saved;
     this._config = config;
     this._settings = settings(config);
-    const tile = tileConfig(config);
-    if (this._tile) {
-      this._tile.setConfig(tile);
-      this._afterTileUpdate();
-    } else if (customElements.get("hui-tile-card")) {
-      this._createTile(tile);
-    } else {
-      // The tile card is loaded on demand; the card helpers load it
-      window.loadCardHelpers?.().then(async (helpers) => {
-        helpers.createCardElement({ type: "tile", entity: config.entity });
-        await customElements.whenDefined("hui-tile-card");
-        if (!this._tile) this._createTile(tileConfig(this._config!));
-      });
-    }
+    this._memory = new CardMemory(CARD_TYPE, config.entity);
+    this._view = this._viewToLoad();
+    this._configureTile();
+    if (this._hass) this._inner.hass = this._innerHass(this._hass);
     this._draw();
   }
 
-  private _createTile(config: Config): void {
-    const tile = document.createElement("hui-tile-card") as TileCard;
-    tile.classList.add("tile");
-    tile.setConfig(config);
-    this._tile = tile;
-    if (this._hass) tile.hass = this._innerHass(this._hass);
-    if (this._preview !== undefined) tile.preview = this._preview;
-    if (this._layout !== undefined) tile.layout = this._layout;
+  /** Home Assistant's tile card, once it has loaded. */
+  private get _tile(): TileCard | undefined {
+    return this._inner.element;
+  }
+
+  private _configureTile(): void {
+    this._inner.configure(innerTileConfig(this._config!, this._view));
+    void this._afterTileUpdate();
     this.requestUpdate();
-    this._afterTileUpdate();
   }
 
   /** Redraw once the tile card has rendered, as the drawing follows its controls. */
@@ -133,9 +139,39 @@ export class LampsterCard extends LitElement {
     this._draw();
   }
 
+  /**
+   * The view to load: while the dashboard is edited, as it was left there
+   * (Expanded at first); otherwise as it was left in this browser, or as
+   * When the card loads says.
+   */
+  private _viewToLoad(): View {
+    const config = this._config!;
+    if (this._preview) return PREVIEW_VIEW.get(config.entity) ?? "expanded";
+    return this._memory!.load(cardLoadOf(config), viewChanges(config));
+  }
+
+  private _pointerDown = (ev: PointerEvent): void => {
+    this._tapAt = { x: ev.clientX, y: ev.clientY };
+  };
+
+  // One of the card's own actions, from the tile card: a view
+  private _interaction = (ev: Event): void => {
+    const action = cardActionFrom(ev, INTERACTIONS);
+    const view = action && nextView(this._view, action);
+    if (!view) return;
+    ev.stopPropagation();
+    const at = this._tapAt;
+    this._tapAt = undefined;
+    if (at && amongFeatures(this._tile, at)) return;
+    this._view = view;
+    if (this._preview) PREVIEW_VIEW.set(this._config!.entity, view);
+    else this._memory!.write({ view });
+    this._configureTile();
+  };
+
   set hass(hass: HomeAssistant) {
     this._hass = hass;
-    if (this._tile) this._tile.hass = this._innerHass(hass);
+    this._inner.hass = this._config ? this._innerHass(hass) : hass;
     this._markPressed();
   }
 
@@ -145,36 +181,46 @@ export class LampsterCard extends LitElement {
 
   // Dashboard properties the tile card uses
   set preview(value: boolean) {
+    const was = !!this._preview;
     this._preview = value;
-    if (this._tile) this._tile.preview = value;
-    this.requestUpdate();
+    this._inner.preview = value;
+    if (this._config && was !== !!value) {
+      this._view = this._viewToLoad();
+      this._configureTile();
+    }
   }
 
   set layout(value: string) {
     this._layout = value;
-    if (this._tile) this._tile.layout = value;
+    this._inner.layout = value;
   }
 
   getCardSize(): number | Promise<number> {
     const tile = this._tile as (TileCard & { getCardSize?(): number | Promise<number> }) | undefined;
     if (tile?.getCardSize) return tile.getCardSize();
-    const features = this._config?.features?.length ?? 0;
-    return 1 + (this._config?.vertical ? 1 : 0) + features;
+    const config = this._config ? innerTileConfig(this._config, this._view) : {};
+    return 1 + (config.vertical ? 1 : 0) + (config.features?.length ?? 0);
   }
 
-  getGridOptions(): Record<string, unknown> {
-    if (this._tile?.getGridOptions) return this._tile.getGridOptions();
-    const inline = this._config?.features_position === "inline" && !this._config?.vertical;
-    const features = inline ? 0 : this._config?.features?.length ?? 0;
-    return { columns: 6, rows: 1 + features + (this._config?.vertical ? 1 : 0), min_columns: 6, min_rows: 1 };
+  /**
+   * The tile card's grid options, with a height that follows the view (rows:
+   * auto). A tile card with a feature beside its name takes the section's
+   * full width; this one does so in every view.
+   */
+  getGridOptions(): Config {
+    const options: Config = { ...(this._tile?.getGridOptions?.() ?? { columns: 6, min_columns: 6 }), rows: "auto" };
+    delete options.min_rows;
+    const config = this._config;
+    if (config?.features_position === "inline" && !config.vertical && featuresOf(config).length) options.columns = options.min_columns = 12;
+    return options;
   }
 
   protected override render(): TemplateResult {
     const d = this._drawing;
-    const notice = cardNotice(!!this._preview && this._converted);
+    const notice = cardNotice(this._preview && this._config ? [this._converted ? CONVERTED : "", compactNote(this._config)] : []);
     this.toggleAttribute("noted", notice !== nothing);
     return html`${notice}
-      <div class=${classMap({ frame: true, styled: d.styled })}>
+      <div class=${classMap({ frame: true, styled: d.styled })} @ll-custom=${this._interaction}>
         <div class="clip" id="under">
           <div class="layer" id="bg" style=${styleMap({ background: d.bg })}></div>
           <svg class="layer" id="texture" .innerHTML=${d.texture}></svg>
@@ -190,6 +236,12 @@ export class LampsterCard extends LitElement {
           <svg class="layer" id="fasteners" .innerHTML=${d.fasteners}></svg>
         </div>
       </div>`;
+  }
+
+  constructor() {
+    super();
+    // Heard first, on the way down to the tile card
+    this.addEventListener("pointerdown", this._pointerDown, true);
   }
 
   protected override firstUpdated(): void {
@@ -417,7 +469,7 @@ export class LampsterCard extends LitElement {
     const housing = headColor === MATCH ? look.housing : resolveColor(headColor, this, look.housing);
     if (this._housing !== housing) {
       this._housing = housing;
-      if (this._hass && this._tile) this._tile.hass = this._innerHass(this._hass);
+      if (this._hass) this._inner.hass = this._innerHass(this._hass);
     }
   }
 

@@ -36,7 +36,7 @@
       cell.className = `cell ${className}`;
       cell.style.cssText = `left:${x + 20}px;top:${y + 20}px;width:${set.width}px;height:${set.height}px`;
       const card = document.createElement("lampster-card");
-      card.setConfig({ type: "custom:lampster-card", entity: "light.the_lampster", ...config });
+      card.setConfig({ type: "custom:lampster-card", entity: "light.the_lampster", ...config, views: { card_load: "expanded" } });
       card.hass = makeHass({}, hass);
       cell.append(card);
       document.body.append(cell);

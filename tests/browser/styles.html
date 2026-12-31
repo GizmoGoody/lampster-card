@@ -79,7 +79,7 @@
     const color = (card) => card.shadowRoot.querySelector("#fasteners use").getAttribute("color");
     check("N-5 color", color(colors.match) === "#1f63d6" && color(colors["#7a1f5c"]) === "#7a1f5c", "fasteners match the style, or have a color of their own");
     document.documentElement.style.setProperty("--amber-color", "#ffc107");
-    colors.amber.setConfig({ type: "custom:lampster-card", entity: "light.the_lampster", fasteners: { color: "amber" } });
+    colors.amber.setConfig(grouped({ fasteners: { color: "amber" } }));
     await wait(300);
     check("N-5 color", color(colors.amber) === "#ffc107", `a color's name is the theme's color (${color(colors.amber)})`);
   });

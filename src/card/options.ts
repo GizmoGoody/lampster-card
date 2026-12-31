@@ -2,8 +2,9 @@
 // configuration as the editor saves it. Without a page to work on (a color
 // is only read on one), so the unit tests can check them.
 import {
-  checkOptions, featuresStyleOption, groupOf, minimalOptions, minimalTile, optionsOf,
-  type Config, type OptionGroups,
+  cardActionOf, cardLoadOption, checkGroup, checkInteractions, checkOptions, doesAny, featuresIn, featuresStyleOption, groupOf, inCompact,
+  INTERACTIONS as INTERACTION_KEYS, isGroup, minimalInteractions, minimalOptions, minimalTile, optionsOf, setCompact, VIEW_ACTIONS, VIEW_DEFAULTS, withCardActions,
+  type Config, type Interactions, type OptionGroup, type OptionGroups, type View,
 } from "@gizmogoody/card-package";
 import { isColor } from "../lampster/colors";
 import { DEFAULT_PATTERN } from "../lampster/drawing";
@@ -48,10 +49,36 @@ export const GROUPS: OptionGroups = {
     spacing: { choices: SPACINGS, default: 4, needs: fastened },
   },
   features_options: { style: { ...featuresStyleOption, default: "match", needs: (c) => finishIn(c) !== "none" } },
+  views: { card_load: cardLoadOption },
 };
+// In each feature: whether it shows in the compact view
+const FEATURE_VIEWS: OptionGroup = { compact: { type: "boolean", default: false } };
 export const OWN_KEYS = Object.keys(GROUPS);
 // Names that can only be this card's: one that is not an option is a mistake
-const OWN_PREFIXES = ["style", "finish", "paint", "head", "pattern", "fastener", "features_options", "features_style"];
+const OWN_PREFIXES = ["style", "finish", "paint", "head", "pattern", "fastener", "features_options", "features_style", "views"];
+
+// The card's own actions for the interactions, by the names they are saved under
+const TOGGLE = "toggle-lamp";
+export const INTERACTIONS: Interactions = {
+  actions: { [TOGGLE]: { label: "Toggle lamp", help: "Turns the lamp on or off." }, ...VIEW_ACTIONS },
+  defaults: { ...VIEW_DEFAULTS, icon_tap_action: TOGGLE },
+};
+
+/** Whether an interaction can change the card's view (no view changes by itself). */
+export const viewChanges = (config: Config): boolean => doesAny(config, Object.keys(VIEW_ACTIONS), INTERACTIONS);
+/** The view the first time the card loads in a browser. */
+export const cardLoadOf = (config: Config): View => optionsOf(config, "views", GROUPS).card_load;
+/** The view of each lamp's card while the dashboard is edited: a new editor starts expanded. */
+export const PREVIEW_VIEW = new Map<string, View>();
+
+export const featuresOf = (config: Config): Config[] => (Array.isArray(config.features) ? config.features : []);
+/** The note on a card that can show its compact view, and has features, but none for it. */
+export const compactNote = (config: Config): string => {
+  const features = featuresOf(config);
+  return features.length && !features.some(inCompact) && doesAny(config, ["view-compact", "view-cycle"], INTERACTIONS)
+    ? "The compact view shows no feature yet. To choose one, open this card's editor, open Views under The Lampster, turn on a feature under Show in the compact view, and select Save."
+    : "";
+};
 
 /** A color that cannot be read, or one that is not allowed there, throws. */
 function checkColor(name: string, value: unknown, match: boolean): void {
@@ -64,6 +91,8 @@ function checkColor(name: string, value: unknown, match: boolean): void {
 export function checkConfig(config: Config): void {
   if (!config?.entity) throw new Error("Choose The Lampster's light entity");
   checkOptions(config, GROUPS, { prefixes: OWN_PREFIXES });
+  checkInteractions(config, INTERACTIONS);
+  featuresOf(config).forEach((feature, i) => checkGroup(feature?.views, FEATURE_VIEWS, `features[${i}].views`));
   const style = groupOf(config, "style");
   if (finishIn(config) === "none" && style.head_color === MATCH)
     throw new Error("style.head_color cannot be match with finish none, which has no color to match. Use a theme color such as amber, or a CSS color such as \"#1f6f78\"");
@@ -95,8 +124,26 @@ export function tileConfig(config: Config): Config {
 }
 
 /**
- * The configuration as the editor saves it: without options at their
- * defaults (the card applies them), and without options that do nothing,
- * such as a paint color on a finish that is not painted.
+ * The tile card inside the card, in a view: with that view's features, and
+ * the card's own actions as actions it can do. It toggles the lamp itself.
  */
-export const minimal = (config: Config): Config => minimalTile(minimalOptions(config, GROUPS));
+export function innerTileConfig(config: Config, view: View): Config {
+  const tile = withCardActions(tileConfig(config), config, INTERACTIONS);
+  for (const i of INTERACTION_KEYS) if (cardActionOf(config, i, INTERACTIONS) === TOGGLE) tile[i] = { action: "toggle" };
+  const features = featuresIn(view, config.features);
+  if (features.length) tile.features = features;
+  else delete tile.features;
+  return tile;
+}
+
+/**
+ * The configuration as the editor saves it: without options and
+ * interactions at their defaults (the card applies them), and without
+ * options that do nothing, such as a paint color on a finish that is not
+ * painted.
+ */
+export function minimal(config: Config): Config {
+  const out = minimalTile(minimalInteractions(minimalOptions(config, GROUPS), INTERACTIONS));
+  if (Array.isArray(out.features)) out.features = out.features.map((f: Config) => (isGroup(f?.views) && !inCompact(f) ? setCompact(f, false) : f));
+  return out;
+}

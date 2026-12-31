@@ -1,13 +1,14 @@
 // The card's editor, as every GizmoGoody card's: the Lamp field, the tile
-// card's options, then The Lampster section with Style, Fasteners and Features
+// card's options, then The Lampster section with Style, Fasteners,
+// Features and Views
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import {
-  choiceHelp, createTileEditor, deviceField, editorStyles, featuresStyleField, fieldHelper, fieldLabel, fire, groupOf, innerSection, memo,
-  menuField, productSection, same, type Config, type HomeAssistant, type TileEditor,
+  cardLoadField, choiceHelp, createTileEditor, deviceField, editorStyles, featuresStyleField, fieldHelper, fieldLabel, fire, groupOf, inCompact, innerSection, memo,
+  menuField, productSection, same, setCompact, type Config, type HomeAssistant, type TileEditor,
 } from "@gizmogoody/card-package";
 import { DOMAIN, TILE_EDITOR_TYPE } from "../const";
 import { convert } from "../card/convert";
-import { checkConfig, MATCH, minimal, OWN_KEYS, settings, tileConfig, type Settings } from "../card/options";
+import { cardLoadOf, checkConfig, featuresOf, INTERACTIONS, MATCH, minimal, OWN_KEYS, PREVIEW_VIEW, settings, tileConfig, type Settings } from "../card/options";
 import { FASTENERS, fastenerPicture, GAPS, parseSpacing } from "../lampster/fasteners";
 import { collectionOf, COLLECTIONS, RANDOMIZED } from "../lampster/styles";
 
@@ -69,6 +70,13 @@ function fastenerSchema({ finish, fasteners: { color, spacing } }: Settings): Co
   ];
 }
 
+/** A feature's name, as the tile card's editor shows it in its list of features. */
+function featureName(hass: HomeAssistant, type: string): string {
+  const custom = window.customCardFeatures?.find((feature) => `custom:${feature.type}` === type);
+  const localize = hass.localize as ((key: string) => string) | undefined;
+  return (custom?.name as string | undefined) || localize?.(`ui.panel.lovelace.editor.features.types.${type}.label`) || type;
+}
+
 const isLamp = (hass: HomeAssistant | undefined, id: string): boolean => id.startsWith("light.") && hass?.entities?.[id]?.platform === DOMAIN;
 
 export class LampsterCardEditor extends LitElement {
@@ -96,6 +104,12 @@ export class LampsterCardEditor extends LitElement {
   private _tileEditor?: TileEditor;
   private _tileError?: string;
   private _loading?: Promise<void>;
+
+  constructor() {
+    super();
+    // A new editor: its preview starts expanded
+    PREVIEW_VIEW.clear();
+  }
 
   set hass(hass: HomeAssistant) {
     this._hass = hass;
@@ -149,7 +163,7 @@ export class LampsterCardEditor extends LitElement {
   }
 
   private async _loadTileEditor(): Promise<void> {
-    const editor = await createTileEditor({ type: TILE_EDITOR_TYPE, entity: this._config!.entity });
+    const editor = await createTileEditor({ type: TILE_EDITOR_TYPE, entity: this._config!.entity, interactions: INTERACTIONS });
     editor.addEventListener("config-changed", (ev) => {
       // The tile card's options changed: keep the card's own and pass the whole card on
       ev.stopPropagation();
@@ -212,7 +226,27 @@ export class LampsterCardEditor extends LitElement {
             : this._form("fasteners", fastenerSchema(s), { spacing: String(parseSpacing(s.fasteners.spacing)!.gaps), color: s.fasteners.color }, this._fastenersChanged)}`)}
         ${s.finish === "none" ? nothing
           : innerSection("Features", this._form("features", [featuresStyleField(s.features_style, "finish")], { style: s.features_style }, (changes) => this._saveGroup("features_options", changes)))}
+        ${innerSection("Views", html`
+          ${this._form("views", [cardLoadField(cardLoadOf(config))], { card_load: cardLoadOf(config) }, (changes) => this._saveGroup("views", changes))}
+          ${this._compactSwitches(hass, featuresOf(config))}`)}
       `)}`;
+  }
+
+  /**
+   * Show in the compact view: a switch for each feature. They are here
+   * because the features are Home Assistant's own, and so are their settings.
+   */
+  private _compactSwitches(hass: HomeAssistant, features: Config[]): TemplateResult | typeof nothing {
+    if (!features.length) return nothing;
+    const schema = features.map((feature, i) => ({ name: String(i), label: featureName(hass, String(feature?.type)), selector: { boolean: {} } }));
+    const data = Object.fromEntries(features.map((feature, i) => [String(i), inCompact(feature)]));
+    return html`<div role="group" aria-labelledby="compactLabel" aria-describedby="compactHelp">
+      <div class="label" id="compactLabel">Show in the compact view</div>
+      <p class="hint" id="compactHelp">On: the feature also shows in the compact view. Off: only in the expanded view.</p>
+      ${this._form("compact", schema, data, (changes) => this._save({
+        ...this._config, features: features.map((feature, i) => (String(i) in changes ? setCompact(feature, changes[i] === true) : feature)),
+      }))}
+    </div>`;
   }
 
   /** A form, whose changed values alone go to changed: those shown can be defaults, which depend on the finish. */
