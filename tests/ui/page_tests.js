@@ -1,0 +1,181 @@
+// The Lampster card's page tests, in the real Home Assistant with its own
+// frontend. The lamps are stand-ins in fixed states (see devices.json):
+// nothing here reaches a real lamp. The IDs are those in tests/SPEC.md. The
+// tests every card takes (cardUi.standard) come with the views and options
+// they test.
+(() => {
+  const { deep, expect, expectEqual, formOf, gallery, hass, host, isShown, lovelace, realClick, setForm, show, sleep, test, tileEditorIn, tileOf, until } = window.cardUi;
+  const lamp = "light.lampster";
+  const feature = (...types) => types.map((type) => ({ type }));
+  const all = feature("light-brightness", "light-color-temp", "light-color-favorites", "light-effect", "toggle");
+  const large = { entity: lamp, features: all, features_position: "inline" };
+  const inConsole = { ...large, features_style: "console" };
+  const head = (card) => decodeURIComponent(deep(deep(tileOf(card), "ha-tile-icon")[0], "img")[0]?.src ?? "");
+  const channels = (card) => [...card.shadowRoot.querySelectorAll("#channels .channel")];
+  // The parts of Home Assistant's controls the console look changes
+  const controls = async (card) => {
+    const found = () => ({
+      sliders: deep(tileOf(card), "ha-control-slider"), keys: deep(tileOf(card), "ha-favorite-color-button"), toggles: deep(tileOf(card), "ha-control-switch"),
+    });
+    await until(() => found().sliders.length === 2 && found().keys.length && found().toggles.length, "every feature's control");
+    const { sliders, keys, toggles } = found();
+    const temperature = sliders.find((el) => el.getRootNode().host.localName === "hui-light-color-temp-card-feature");
+    return { brightness: sliders.find((el) => el !== temperature), temperature, keys, toggle: toggles[0] };
+  };
+  const part = (el, selector) => {
+    const found = el.shadowRoot.querySelector(selector);
+    expect(found, `Home Assistant's ${el.localName} has no ${selector}`);
+    return found;
+  };
+
+  // Home Assistant's own editor, hosted the same way: its page errors are not the card's
+  test("control: Home Assistant's tile card editor, hosted the same way", async () => {
+    expect(lovelace(), "no lovelace object found on the dashboard");
+    const helpers = await window.loadCardHelpers();
+    helpers.createCardElement({ type: "tile", entity: lamp });
+    await customElements.whenDefined("hui-tile-card");
+    const { editor } = host(await customElements.get("hui-tile-card").getConfigElement(), { type: "tile", entity: lamp });
+    await until(() => editor.shadowRoot?.querySelector("ha-form"), "the tile card's editor");
+    await sleep(500);
+  }, { control: true });
+
+  test("C-1, C-3 tile: the lamp's name, and the head with the light's color in place of the icon", async () => {
+    const card = await show({ entity: lamp });
+    await until(() => tileOf(card).shadowRoot.querySelector("ha-tile-info")?.textContent !== undefined && head(card).startsWith("data:image/svg"), "the head");
+    expect(head(card).includes("#3333ff"), "the lens is not in the light's color");
+    for (const entity of ["light.lampster_off", "light.lampster_gone"]) {
+      const dark = await show({ entity });
+      await until(() => head(dark).includes("#3a3f45"), `dark glass for ${entity}`);
+    }
+  });
+
+  test("C-2 callouts: nothing clips the tile card", async () => {
+    const card = await show(large);
+    for (let el = tileOf(card); el !== card; el = el.parentElement ?? el.getRootNode().host) {
+      expect(getComputedStyle(el).overflow === "visible", `${el.localName}.${el.className} clips it`);
+    }
+  });
+
+  test("C-5 size: the tile card's own grid options", async () => {
+    const card = await show(large);
+    expectEqual(card.getGridOptions(), tileOf(card).getGridOptions(), "the grid options");
+  });
+
+  test("C-6 new card: starts with The Lampster", async () => {
+    const stub = customElements.get("lampster-card").getStubConfig(hass());
+    expect(hass().entities[stub.entity]?.platform === "lampster", `it starts with ${stub.entity}`);
+    await show(stub);
+  });
+
+  test("N-1 fasteners: drawn all around the card", async () => {
+    const card = await show({ entity: lamp, fasteners: { spacing: 8 } });
+    await until(() => card.shadowRoot.querySelectorAll("#fasteners use").length === 18, "18 fasteners");
+  });
+
+  test("P-3 console: a channel around each control, following its corners", async () => {
+    const card = await show(inConsole);
+    const { brightness, temperature, keys, toggle } = await controls(card);
+    await until(() => channels(card).length === 4 + keys.length, `a channel for each feature and color favorite (${channels(card).length} for ${4 + keys.length})`);
+    await sleep(1500);
+    const frame = card.shadowRoot.querySelector(".frame").getBoundingClientRect();
+    for (const [what, el] of [["brightness", brightness], ["color temperature", temperature], ["toggle", toggle], ...keys.map((key, i) => [`color favorite ${i + 1}`, key])]) {
+      const r = el.getBoundingClientRect(), x = r.left - frame.left, y = r.top - frame.top;
+      const near = channels(card).find((c) => {
+        const [left, top, width, height] = ["left", "top", "width", "height"].map((name) => parseFloat(c.style[name]));
+        const gap = x - left;
+        return gap > 0.5 && gap < 4 && [y - top, (width - r.width) / 2, (height - r.height) / 2].every((g) => Math.abs(g - gap) < 1);
+      });
+      expect(near, `no channel evenly around the ${what} control`);
+    }
+  });
+
+  // These fail when a Home Assistant update renames the parts the card styles
+  test("P-4 console: the brightness slider's bar is slatted", async () => {
+    const { brightness } = await controls(await show(inConsole));
+    await until(() => getComputedStyle(part(brightness, ".slider .slider-track-bar")).backgroundImage.includes("repeating-linear-gradient"), "the slats");
+    expect(getComputedStyle(part(brightness, ".slider .slider-track-background")).opacity === "0", "the unused part does not show the channel's floor");
+  });
+
+  test("P-5 console: the color temperature marker is a round loupe in a bezel", async () => {
+    const { temperature } = await controls(await show({ ...inConsole, entity: "light.lampster_white" }));
+    const cursor = await until(() => temperature.shadowRoot.querySelector(".slider .slider-track-cursor"), "the marker");
+    await until(() => getComputedStyle(cursor).backgroundImage.includes("conic-gradient"), "the bezel");
+    const r = cursor.getBoundingClientRect();
+    expect(r.width > 20 && Math.abs(r.width - r.height) < 0.5, `the loupe is not round (${r.width} by ${r.height})`);
+  });
+
+  test("P-6 console: the color favorites are keys", async () => {
+    const { keys } = await controls(await show(inConsole));
+    await until(() => keys.every((key) => getComputedStyle(part(key, "button")).boxShadow.includes("inset")), "raised keys");
+  });
+
+  test("P-7 console: the toggle is a slide", async () => {
+    const { toggle } = await controls(await show(inConsole));
+    await until(() => getComputedStyle(part(toggle, ".switch .button")).backgroundImage.includes("linear-gradient"), "the beveled tab");
+    expect(getComputedStyle(part(toggle, ".switch .background")).opacity === "0", "the toggle's own background still shows");
+  });
+
+  test("P-1 match: the controls keep Home Assistant's look", async () => {
+    const card = await show(large);
+    const { brightness, keys, toggle } = await controls(card);
+    await sleep(300);
+    expect(!channels(card).length, "there are channels");
+    expect(getComputedStyle(part(brightness, ".slider .slider-track-bar")).backgroundImage === "none", "the slider is changed");
+    expect(getComputedStyle(part(toggle, ".switch .button")).backgroundImage === "none" && !keys.some((key) => key.hasAttribute("lampster-key")), "the toggle or the keys are changed");
+  });
+
+  test("T-1, T-2 color temperature: steps of 100 K, followed while it is dragged", async () => {
+    const card = await show(large);
+    const { temperature } = await controls(card);
+    await until(() => temperature.step === 100, "steps of 100 K");
+    const calls = [];
+    card.hass = { ...hass(), callService: async (...call) => { calls.push(call); } };
+    for (const value of [3000, 3100, 3200]) temperature.dispatchEvent(new CustomEvent("slider-moved", { detail: { value }, bubbles: true, composed: true }));
+    await until(() => calls.length, "the light to be set");
+    await sleep(400);
+    expectEqual(calls, [["light", "turn_on", { entity_id: lamp, color_temp_kelvin: 3200 }]], "the actions performed");
+  });
+
+  test("E-1 to E-3 editor: the defaults are written out, and the tile options and the card's are there", async () => {
+    const { editor, saved } = host(await customElements.get("lampster-card").getConfigElement(), { type: "custom:lampster-card", entity: lamp });
+    const tile = await tileEditorIn(editor);
+    await sleep(500);
+    const written = { type: "custom:lampster-card", entity: lamp, style: "polished", head_color: "match", features_style: "match", fasteners: { type: "rivets", color: "match", spacing: 4 } };
+    expectEqual(saved.at(-1), written, "the card saved when the editor opens");
+    const schema = JSON.stringify(formOf(tile).schema);
+    expect(!/"name":"(icon|show_entity_picture)"/.test(schema), "Icon or Show entity picture is offered");
+    expect(/"name":"color"/.test(schema), "the other tile options are not there");
+    await until(() => deep(editor, "ha-selector-select").length >= 3 && deep(editor, "ha-selector-ui_color").length >= 2, "the style's fields");
+
+    const form = (name) => deep(editor, "ha-form").find((f) => JSON.stringify(f.schema ?? "").includes(`"name":"${name}"`) && f !== formOf(tile));
+    setForm(form("collection"), { style: "rusted" });
+    await until(() => saved.at(-1).style === "rusted", "the style to be saved");
+    setForm(formOf(tile), { vertical: true });
+    await until(() => saved.at(-1).vertical === true, "a tile option to be saved");
+    expect(saved.at(-1).style === "rusted" && !("show_entity_picture" in saved.at(-1)), `the tile option changed the card's own (${JSON.stringify(saved.at(-1))})`);
+  });
+
+  test("E-6, E-8 editor: Randomize, and the fasteners by picture", async () => {
+    const { editor, saved } = host(await customElements.get("lampster-card").getConfigElement(), { type: "custom:lampster-card", entity: lamp });
+    await tileEditorIn(editor);
+    const randomize = await until(() => deep(editor, "#randomize").find(isShown), "Randomize");
+    await realClick(randomize);
+    await until(() => saved.at(-1)?.pattern > 0, "a new pattern");
+    await realClick(deep(editor, '#fastenerChoices [data-value="hex"]')[0]);
+    await until(() => saved.at(-1).fasteners.type === "hex", "hex fasteners");
+  });
+
+  // Every style, and the controls with every features style
+  const colors = (group, names) => names.map((name) => `${group}_${name}`);
+  const styles = ["none", "polished", "brushed", "rusted", "painted", ...colors("army", ["black", "blue", "gold", "green", "red", "white"]),
+    ...colors("artsy", ["black", "gold", "green", "red", "white"]), ...colors("color", ["black", "blue", "gold", "green", "red"])];
+  const inline = { features: feature("light-brightness"), features_position: "inline" };
+  gallery(() => [
+    ...styles.map((style) => ({ name: style, config: { entity: lamp, style, features_style: "console", ...inline } })),
+    ...["polished", "army_black", "artsy_white"].flatMap((style) => ["match", "flat", "console"].map((features_style) =>
+      ({ name: `${style}, ${features_style}, all features`, config: { ...large, style, features_style } }))),
+    { name: "white light", config: { ...inConsole, entity: "light.lampster_white", style: "rusted" } },
+    { name: "off", config: { ...inConsole, entity: "light.lampster_off", style: "color_red" } },
+    { name: "unavailable", config: { entity: "light.lampster_gone", style: "brushed", ...inline } },
+  ]);
+})();

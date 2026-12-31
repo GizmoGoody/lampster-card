@@ -1,0 +1,33 @@
+# The card in the real Home Assistant (the card package's card-ui.yml): the
+# basic test on every push and once a week, which catches Home Assistant
+# updates. Start the detailed test by hand when a change calls for it, and
+# before every stable release, with a baseline to compare the gallery with
+# an earlier version.
+name: Real Home Assistant
+
+on:
+  push:
+    branches: ["**"]
+  schedule:
+    - cron: "17 7 * * 1"
+  workflow_dispatch:
+    inputs:
+      level:
+        type: choice
+        options: [basic, detailed]
+      baseline:
+        description: A tag or commit of the card to compare the gallery with, such as v1.0.0
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  ui:
+    uses: GizmoGoody/gizmogoody-card-package/.github/workflows/card-ui.yml@v0.1.0-alpha.17
+    with:
+      card: lampster-card
+      # For now, on this branch: the detailed test with v1.0.0's pictures
+      level: detailed
+      baseline-ref: 236e9ee
