@@ -33,7 +33,7 @@ import { drawStyle, GLOSS, textureFilters, type Look } from "../lampster/drawing
 import { fastenerPositions, fastenerSymbols, parseSpacing } from "../lampster/fasteners";
 import { headPicture, lensColor } from "../lampster/head";
 import {
-  bezelOf, controlRadius, drawnRadius, findDeep, isTemperature, layoutSignature, styleControl, styleSlider,
+  bezelOf, controlRadius, drawnRadius, findDeep, isTemperature, layoutSignature, styleControl, styleMenu, styleSlider,
   type Area, type Box, type Controls,
 } from "./controls";
 import { convert, CONVERTED } from "./convert";
@@ -55,6 +55,7 @@ interface Drawing {
   plain: Box[];
   plainColor: string;
   channels: Area[];
+  menuColor: string;
   fasteners: string;
 }
 
@@ -89,7 +90,7 @@ export class LampsterCard extends LitElement {
     this.requestUpdate();
     void this._afterTileUpdate();
   });
-  private _drawing: Drawing = { styled: false, tone: null, bg: "", texture: "", gloss: "", plain: [], plainColor: "", channels: [], fasteners: "" };
+  private _drawing: Drawing = { styled: false, tone: null, bg: "", texture: "", gloss: "", plain: [], plainColor: "", channels: [], menuColor: "", fasteners: "" };
 
   // The head: its housing's color, and the state object the tile card sees
   private _housing?: string;
@@ -252,7 +253,7 @@ export class LampsterCard extends LitElement {
           ></div>`)}</div>
           <div class="layer" id="channels">${d.channels.map((b) => html`<div
             class=${classMap({ channel: true, rail: !!b.slide })}
-            style=${styleMap({ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, borderRadius: `${b.radius}px` })}
+            style=${styleMap({ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, borderRadius: `${b.radius}px`, ...(b.menu && d.menuColor ? { background: d.menuColor } : {}) })}
           ></div>`)}</div>
         </div>
         ${this._tile ?? nothing}
@@ -367,7 +368,7 @@ export class LampsterCard extends LitElement {
   /** Where the tile card's icon and controls are, relative to the card, read from its rendered layout. */
   private _controls(frame: HTMLElement): Controls {
     const root = this._tile?.shadowRoot;
-    if (!root) return { icon: [], lines: [], features: [], sliders: [], swatches: [], switches: [] };
+    if (!root) return { icon: [], lines: [], features: [], sliders: [], swatches: [], switches: [], menus: [] };
     // Positions in the card's own pixels, even while the card is scaled
     // (the card editor's preview opens with a zoom animation)
     const origin = frame.getBoundingClientRect();
@@ -395,18 +396,21 @@ export class LampsterCard extends LitElement {
     const sliders: HTMLElement[] = [];
     const swatches: HTMLElement[] = [];
     const switches: HTMLElement[] = [];
+    const menus: HTMLElement[] = [];
     for (const group of groups) {
       const parts = [...(group.shadowRoot?.querySelectorAll("hui-card-feature") ?? [])];
       for (const el of parts) {
         const keys = findDeep(el, "ha-favorite-color-button");
         swatches.push(...keys);
         const slide = findDeep(el, "ha-control-switch").length > 0;
+        const found = findDeep(el, "ha-control-select-menu");
+        menus.push(...found);
         // The feature itself, not its wrapper: a feature next to a divider
         // line is padded to make room for the line
         const inner = [...(el.shadowRoot?.children ?? [])].find((child) => child.tagName !== "STYLE") ?? el;
         for (const area of keys.length ? keys : [inner]) {
           const b = box(area);
-          if (b) features.push({ ...b, radius: controlRadius(area, scale), slide });
+          if (b) features.push({ ...b, radius: controlRadius(area, scale), slide, menu: found.length > 0 });
         }
         sliders.push(...findDeep(el, "ha-control-slider"));
         switches.push(...findDeep(el, "ha-control-switch"));
@@ -421,7 +425,7 @@ export class LampsterCard extends LitElement {
     const lines = info ? textLines(info, frame) : [];
     this._watchTexts(info);
     for (const group of groups) this._watchAdded(group.shadowRoot, 6);
-    return { icon: [...root.querySelectorAll("ha-tile-icon, ha-tile-info")].map(box).filter(present), lines, features, sliders, swatches, switches };
+    return { icon: [...root.querySelectorAll("ha-tile-icon, ha-tile-info")].map(box).filter(present), lines, features, sliders, swatches, switches, menus };
   }
 
   /**
@@ -526,6 +530,7 @@ export class LampsterCard extends LitElement {
       plain: look.title ? controls.lines : [],
       plainColor: look.title?.color ?? "",
       channels: inConsole ? areas : [],
+      menuColor: look.menu?.color ?? "",
       fasteners: this._fasteners(look, frame, inConsole),
     };
     this.requestUpdate();
@@ -549,7 +554,7 @@ export class LampsterCard extends LitElement {
       // A toggle rides close in its channel, like a magnet on a rail
       const gap = b.slide ? Math.min(pad, 1.5) : pad;
       const w = b.w + 2 * gap, h = b.h + 2 * gap;
-      return { x: b.x - gap, y: b.y - gap, w, h, radius: drawnRadius(b.radius + gap, w, h), slide: b.slide };
+      return { x: b.x - gap, y: b.y - gap, w, h, radius: drawnRadius(b.radius + gap, w, h), slide: b.slide, menu: b.menu };
     });
   }
 
@@ -567,6 +572,7 @@ export class LampsterCard extends LitElement {
       }
       for (const swatch of controls.swatches) styleControl(swatch, "lampster-key", inConsole);
       for (const toggle of controls.switches) styleControl(toggle, "lampster-slide", inConsole);
+      for (const menu of controls.menus) styleMenu(menu, inConsole ? look.menu : undefined);
       this._swatches = inConsole ? controls.swatches : [];
       this._markPressed();
     } catch (err) {
