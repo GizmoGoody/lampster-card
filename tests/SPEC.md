@@ -58,6 +58,7 @@ The card package's standard checks (STD-1 to STD-12) run on the page standard. S
 | P-6 | Console: color favorites are keys, and the one with the light's color stays pressed | features, pictures |
 | P-7 | Console: the toggle is a slide on a rail | features, pictures |
 | P-8 | Controls that render late are styled too | late |
+| P-9 | The keys press in with a short movement, and at once when the person asks for reduced motion. It is the only movement of the card's own | features |
 
 ## Color temperature
 

@@ -163,6 +163,9 @@ const CONTROL_SHEET = `
     background-image: linear-gradient(180deg, rgba(0,0,0,.22), rgba(0,0,0,0) 55%, rgba(255,255,255,.08));
     box-shadow: inset 0 2px 4px rgba(0,0,0,.55), inset 0 -1px 0 rgba(255,255,255,.2);
   }
+  @media (prefers-reduced-motion: reduce) {
+    :host([lampster-key]) button { transition: none; }
+  }
   :host([lampster-slide]) .switch .background,
   :host([lampster-slide]) .switch:hover .background,
   :host([lampster-slide]) .switch:focus-visible .background { opacity: 0 !important; }
