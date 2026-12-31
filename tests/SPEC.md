@@ -33,7 +33,7 @@ The card package's standard checks (STD-1 to STD-12) run on the page standard. S
 | S-4 | Painted takes a theme color's name or any CSS color | styles, pictures |
 | S-5 | The head has the style's color, or its own | styles, pictures |
 | S-6 | Rusted, Painted, Army blue, green and red, Artsy black, green, red and white, and Color blue, green and red: the title and state sit on a plain area in the finish's own color, which fades out around them and is as wide as their text. The text is dark or light, whichever reads better on that color. The color is never shifted to reach 4.5:1, so Painted, Army green, Artsy red and Color red stay just below it, and the real HA test leaves out only their title and state (decided 2026-12-31) | unit, styles, real HA |
-| S-7 | Polished and Rusted: the effect menu sits on a plain area in the finish's own color too, with dark or light text, whichever reads better on it. In a console the area is the channel's floor, without Home Assistant's shade over it | unit, real HA |
+| S-7 | With Console, on every finish but None: the whole effect menu is the finish's own color, without the pattern, the channel's shading or Home Assistant's gray shade. Its text, icon and arrow are dark or light, whichever reads better. The color is never shifted, so the menu on Painted, Army green, Artsy red and Color red stays just below 4.5:1, and the real HA test leaves it out by name (decided 2026-12-31) | unit, real HA |
 
 ## Fasteners
 

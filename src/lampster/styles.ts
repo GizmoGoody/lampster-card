@@ -20,8 +20,6 @@ export const SPLATTER: Record<string, string[]> = {
 // never made lighter or darker, also where the text stays just below 4.5:1
 export const PLAIN_TITLE = ["rusted", "painted", "army_blue", "army_green", "army_red", "artsy_black", "artsy_green", "artsy_red", "artsy_white",
   "color_blue", "color_green", "color_red"];
-// The finishes whose effect menu has a plain area behind its text too
-export const PLAIN_MENU = ["polished", "rusted"];
 const cap = (s: string): string => s[0].toUpperCase() + s.slice(1);
 
 // Finishes, grouped like the collections in The Lampster's shop

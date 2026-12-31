@@ -116,8 +116,8 @@
     await until(() => full()[1] > short[1] + 40, "the area to follow the title");
   });
 
-  test("S-7 effect menu: on a plain area on Polished and Rusted, and in no other finish", async () => {
-    for (const [finish, features_style, color] of [["polished", "console", "rgb(149, 154, 159)"], ["rusted", "console", "rgb(157, 162, 167)"], ["rusted", "match", "rgb(157, 162, 167)"], ["brushed", "console"]]) {
+  test("S-7 effect menu: in the finish's own color with Console, without Home Assistant's shade", async () => {
+    for (const [finish, features_style, color] of [["polished", "console", "rgb(149, 154, 159)"], ["rusted", "console", "rgb(157, 162, 167)"], ["brushed", "console", "rgb(179, 184, 189)"], ["color_blue", "console", "rgb(31, 99, 214)"], ["rusted", "match"], ["none", "console"]]) {
       const card = await show({ ...large, style: { finish }, features_options: { style: features_style } });
       const menu = await until(() => deep(tileOf(card), "ha-control-select-menu")[0], "the effect menu");
       await sleep(1500);
@@ -127,6 +127,8 @@
         return at.left < x && at.right > x && at.top < y && at.bottom > y && getComputedStyle(el).backgroundImage === "none";
       }).map((el) => getComputedStyle(el).backgroundColor);
       expectEqual(found, color ? [color] : [], `the area on ${finish} with ${features_style}`);
+      const shade = getComputedStyle(menu).getPropertyValue("--control-select-menu-background-opacity").trim();
+      expect((shade === "0") === !!color, `Home Assistant's shade on ${finish} with ${features_style} (${shade})`);
     }
   });
 
@@ -270,19 +272,17 @@
   const colors = (group, names) => names.map((name) => `${group}_${name}`);
   const styles = ["none", "polished", "brushed", "rusted", "painted", ...colors("army", ["black", "blue", "gold", "green", "red", "white"]),
     ...colors("artsy", ["black", "gold", "green", "red", "white"]), ...colors("color", ["black", "blue", "gold", "green", "red"])];
-  const inline = { features: feature("light-brightness") }; // the gallery shows every card expanded
-  // The title and state on these stay just below 4.5:1: the finish's color is
+  const inline = { features: feature("light-brightness", "light-effect") }; // the gallery shows every card expanded
+  // The title and state, and the effect menu, on these stay just below 4.5:1: the finish's color is
   // never shifted (the owner's decision of 2026-12-31)
-  const decided = { unmeasured: { selector: "ha-tile-info", reason: "the finish's own color, decided by the owner" } };
+  const decided = { unmeasured: { selector: "ha-tile-info, ha-control-select-menu", reason: "the finish's own color, decided by the owner" } };
   const below = ["painted", "army_green", "artsy_red", "color_red"];
-  // The effect menu's text, below 4.5:1 since v1.0.0, until the owner has decided
-  const undecided = (selector) => ({ unmeasured: { selector, reason: "below 4.5:1 since v1.0.0, to be decided by the owner" } });
   gallery(() => [
     ...styles.map((style) => ({ name: style, config: { entity: lamp, style: { finish: style }, ...inline }, ...(below.includes(style) ? decided : {}) })),
-    ...["polished", "rusted", "army_black", "artsy_white"].flatMap((style) => ["match", "flat", "console"].map((features_style) =>
+    ...["polished", "army_black", "artsy_white"].flatMap((style) => ["match", "flat", "console"].map((features_style) =>
       ({ name: `${style}, ${features_style}, all features`, config: { ...large, style: { finish: style }, features_options: { style: features_style } } }))),
     { name: "white light", config: { ...large, entity: "light.lampster_white", style: { finish: "rusted" } } },
-    { name: "off", config: { ...large, entity: "light.lampster_off", style: { finish: "color_red" } }, ...undecided("ha-tile-info, hui-card-features") },
+    { name: "off", config: { ...large, entity: "light.lampster_off", style: { finish: "color_red" } }, ...decided },
     { name: "unavailable", config: { entity: "light.lampster_gone", style: { finish: "brushed" }, ...inline } },
   ]);
 })();

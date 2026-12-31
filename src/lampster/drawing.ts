@@ -1,6 +1,6 @@
 // What a style looks like: backgrounds, textures and patterns
 import { contrast, luma, shade } from "./colors";
-import { ARMY, ARTSY, COLOR, PLAIN_MENU, PLAIN_TITLE, SPLATTER } from "./styles";
+import { ARMY, ARTSY, COLOR, PLAIN_TITLE, SPLATTER } from "./styles";
 
 /** The pattern of a style that is drawn with one, when none is set. */
 export const DEFAULT_PATTERN = 17;
@@ -25,7 +25,7 @@ export interface Look {
   tone: "light" | "dark" | null;
   /** The plain area behind the title and state, and the color of their text. */
   title?: Plain;
-  /** The same, for the effect menu. */
+  /** The effect menu, the whole of it, on every finish. */
   menu?: Plain;
   /** The theme's own tile card: no style is drawn. */
   theme?: boolean;
@@ -131,7 +131,7 @@ export function drawStyle(config: { finish: string; pattern?: number }, paint: s
   const rect = (attrs: string) => `<rect width="100%" height="100%" ${attrs}/>`;
   const tone = (color: string) => (luma(color) > 0.6 ? "light" : "dark");
   const title = (color: string): Plain | undefined => (PLAIN_TITLE.includes(finish) ? { color, ...textOn(color) } : undefined);
-  const menu = (color: string): Plain | undefined => (PLAIN_MENU.includes(finish) ? { color, ...textOn(color) } : undefined);
+  const menu = (color: string): Plain => ({ color, ...textOn(color) });
   if (finish === "none") {
     // The theme's own tile card: only the head and the fasteners are drawn
     return { bg: "none", svg: "", housing: paint, metal: paint, tone: null, theme: true };
@@ -147,11 +147,11 @@ export function drawStyle(config: { finish: string; pattern?: number }, paint: s
     return {
       bg: `${POLISH}, radial-gradient(120% 140% at 30% 0%, #c9cdd1 0%, #b3b8bd 50%, #9da3a9 100%)`,
       svg: rect(`filter="url(#${p}matte)"`) + rect(`filter="url(#${p}matteDark)"`),
-      housing: "#aeb3b8", metal: "#b8bdc2", tone: "light",
+      housing: "#aeb3b8", metal: "#b8bdc2", tone: "light", menu: menu("#b3b8bd"), // the middle of the metal
     };
   }
   if (finish === "painted") {
-    return { bg: `${sheen(config.pattern, POLISH, 0.5)}, linear-gradient(180deg, ${shade(paint, 1.3)}, ${paint} 55%, ${shade(paint, 0.72)})`, svg: "", housing: paint, metal: paint, tone: tone(paint), title: title(paint) };
+    return { bg: `${sheen(config.pattern, POLISH, 0.5)}, linear-gradient(180deg, ${shade(paint, 1.3)}, ${paint} 55%, ${shade(paint, 0.72)})`, svg: "", housing: paint, metal: paint, tone: tone(paint), title: title(paint), menu: menu(paint) };
   }
   if (finish === "rusted") {
     // Gray metal with heavy rust in patches and a lighter, speckled stain
@@ -175,13 +175,13 @@ export function drawStyle(config: { finish: string; pattern?: number }, paint: s
   const [group, c] = finish.split("_");
   if (group === "color") {  // glossy solid paint
     const color = COLOR[c];
-    return { bg: `${sheen(config.pattern, GLOSS, 0.24)}, linear-gradient(180deg, ${shade(color, 1.25)}, ${color} 50%, ${shade(color, 0.65)})`, svg: "", housing: color, metal: color, tone: tone(color), title: title(color) };
+    return { bg: `${sheen(config.pattern, GLOSS, 0.24)}, linear-gradient(180deg, ${shade(color, 1.25)}, ${color} 50%, ${shade(color, 0.65)})`, svg: "", housing: color, metal: color, tone: tone(color), title: title(color), menu: menu(color) };
   }
   if (group === "artsy") {  // paint splatter
     const color = ARTSY[c];
     return {
       bg: `linear-gradient(180deg, ${shade(color, 1.15)}, ${color} 55%, ${shade(color, 0.8)})`,
-      svg: splatter(SPLATTER[c], W, H, seed + c.length), gloss: true, housing: color, metal: color, tone: tone(color), title: title(color),
+      svg: splatter(SPLATTER[c], W, H, seed + c.length), gloss: true, housing: color, metal: color, tone: tone(color), title: title(color), menu: menu(color),
     };
   }
   // Army: worn paint showing rust (near-black on Army Red) in patches and
@@ -205,6 +205,6 @@ export function drawStyle(config: { finish: string; pattern?: number }, paint: s
           <polygon points="${points}" fill="${star}" opacity=".85"/>
           ${rect(`filter="url(#${p}wear)"`)}
           ${rect(`filter="url(#${p}edge)" mask="url(#${p}edgeMask)"`)}`,
-    gloss: true, housing: color, metal: color, tone: tone(color), title: title(color),
+    gloss: true, housing: color, metal: color, tone: tone(color), title: title(color), menu: menu(color),
   };
 }

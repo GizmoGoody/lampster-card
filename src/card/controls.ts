@@ -14,7 +14,7 @@ export interface Area extends Box {
   radius: number;
   /** A toggle. */
   slide?: boolean;
-  /** A menu, whose text can have a plain area behind it. */
+  /** A menu. */
   menu?: boolean;
 }
 
@@ -201,13 +201,12 @@ export function styleControl(control: HTMLElement, attribute: string, on: boolea
 }
 
 /**
- * A menu on a plain area: the text color that reads best on it. In a console
- * the area shows as it is, without Home Assistant's shade over it, as the
- * other controls show their channel's floor.
+ * A menu in the finish's own color: its text, icon and arrow in the color
+ * that reads best on it, and no gray shade of Home Assistant's over it.
  */
-export function styleMenu(menu: HTMLElement, plain: { text: string; shadow: string } | undefined, inConsole: boolean): void {
+export function styleMenu(menu: HTMLElement, plain: { text: string; shadow: string } | undefined): void {
   for (const [property, value] of [
-    ["--primary-text-color", plain?.text], ["text-shadow", plain?.shadow], ["--control-select-menu-background-opacity", plain && inConsole ? "0" : undefined],
+    ["--primary-text-color", plain?.text], ["text-shadow", plain?.shadow], ["--control-select-menu-background-opacity", plain && "0"],
   ] as const) {
     if (value) menu.style.setProperty(property, value);
     else menu.style.removeProperty(property);

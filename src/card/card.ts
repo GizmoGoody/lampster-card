@@ -53,8 +53,6 @@ interface Drawing {
   gloss: string;
   plain: Record<string, string>;
   channels: Area[];
-  /** The plain areas behind the menus, outside a console. */
-  patches: Area[];
   menuColor: string;
   fasteners: string;
 }
@@ -90,7 +88,7 @@ export class LampsterCard extends LitElement {
     this.requestUpdate();
     void this._afterTileUpdate();
   });
-  private _drawing: Drawing = { styled: false, tone: null, bg: "", texture: "", gloss: "", plain: {}, channels: [], patches: [], menuColor: "", fasteners: "" };
+  private _drawing: Drawing = { styled: false, tone: null, bg: "", texture: "", gloss: "", plain: {}, channels: [], menuColor: "", fasteners: "" };
 
   // The head: its housing's color, and the state object the tile card sees
   private _housing?: string;
@@ -251,9 +249,6 @@ export class LampsterCard extends LitElement {
           <div class="layer" id="channels">${d.channels.map((b) => html`<div
             class=${classMap({ channel: true, rail: !!b.slide })}
             style=${styleMap({ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, borderRadius: `${b.radius}px`, ...(b.menu && d.menuColor ? { background: d.menuColor } : {}) })}
-          ></div>`)}${d.patches.map((b) => html`<div
-            class="patch"
-            style=${styleMap({ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, borderRadius: `${b.radius}px`, background: d.menuColor })}
           ></div>`)}</div>
         </div>
         ${this._tile ?? nothing}
@@ -529,7 +524,6 @@ export class LampsterCard extends LitElement {
       gloss: look.gloss ? GLOSS : "none",
       plain: look.title && controls.title ? plainArea(look.title.color, controls.title) : {},
       channels: inConsole ? areas : [],
-      patches: look.menu && !inConsole ? this._areas(controls, false).filter((b) => b.menu) : [],
       menuColor: look.menu?.color ?? "",
       fasteners: this._fasteners(look, frame, inConsole),
     };
@@ -572,7 +566,7 @@ export class LampsterCard extends LitElement {
       }
       for (const swatch of controls.swatches) styleControl(swatch, "lampster-key", inConsole);
       for (const toggle of controls.switches) styleControl(toggle, "lampster-slide", inConsole);
-      for (const menu of controls.menus) styleMenu(menu, look.menu, inConsole);
+      for (const menu of controls.menus) styleMenu(menu, inConsole ? look.menu : undefined);
       this._swatches = inConsole ? controls.swatches : [];
       this._markPressed();
     } catch (err) {
