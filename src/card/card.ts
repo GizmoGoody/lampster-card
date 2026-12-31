@@ -3,7 +3,8 @@
  *
  * The card wraps Home Assistant's own tile card, so the layout, actions,
  * features and more-info dialog are exactly the tile card's. It only adds:
- * - a finish drawn behind the tile card, with a raised edge,
+ * - a finish drawn behind the tile card, with a raised edge, and a plain area
+ *   in its color behind the title and state where it has a pattern,
  * - fasteners drawn on top of it, around the card's edge,
  * - the features (such as the brightness slider) on the style, on a flat
  *   patch of it, or in a console: channels pressed into the panel, and
@@ -41,6 +42,7 @@ import {
   cardLoadOf, checkConfig, compactNote, connectionBadgeOf, fullWidth, innerTileConfig, INTERACTIONS, MATCH, PREVIEW_VIEW, settings, viewChanges, type Settings,
 } from "./options";
 import { cardStyles } from "./styles";
+import { plainArea, textBox } from "./title";
 
 /** What the card draws around the tile card, for its size and its controls' places. */
 interface Drawing {
@@ -49,6 +51,7 @@ interface Drawing {
   bg: string;
   texture: string;
   gloss: string;
+  plain: Record<string, string>;
   channels: Area[];
   fasteners: string;
 }
@@ -84,7 +87,7 @@ export class LampsterCard extends LitElement {
     this.requestUpdate();
     void this._afterTileUpdate();
   });
-  private _drawing: Drawing = { styled: false, tone: null, bg: "", texture: "", gloss: "", channels: [], fasteners: "" };
+  private _drawing: Drawing = { styled: false, tone: null, bg: "", texture: "", gloss: "", plain: {}, channels: [], fasteners: "" };
 
   // The head: its housing's color, and the state object the tile card sees
   private _housing?: string;
@@ -99,6 +102,7 @@ export class LampsterCard extends LitElement {
   private _mutations = new MutationObserver(() => this._scheduleDraw());
   private _watched = new WeakSet<Element>();
   private _observed = new WeakSet<ShadowRoot>();
+  private _texts = new WeakSet<Node>();
   private _drawPending = false;
   private _settling = false;
   private _settleUntil = 0;
@@ -240,6 +244,7 @@ export class LampsterCard extends LitElement {
           <div class="layer" id="bg" style=${styleMap({ background: d.bg })}></div>
           <svg class="layer" id="texture" .innerHTML=${d.texture}></svg>
           <div class="layer" id="gloss" style=${styleMap({ background: d.gloss })}></div>
+          <div class="layer" id="plain" style=${styleMap(d.plain)}></div>
           <div class="layer" id="channels">${d.channels.map((b) => html`<div
             class=${classMap({ channel: true, rail: !!b.slide })}
             style=${styleMap({ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, borderRadius: `${b.radius}px` })}
@@ -406,8 +411,12 @@ export class LampsterCard extends LitElement {
     // Watch for controls that appear later (a feature's code can load after
     // the card has drawn)
     this._watchAdded(root);
+    // The title and state: their text changes in place
+    const info = root.querySelector("ha-tile-info");
+    const title = info ? textBox(info, frame) : undefined;
+    this._watchTexts(info);
     for (const group of groups) this._watchAdded(group.shadowRoot, 6);
-    return { icon: [...root.querySelectorAll("ha-tile-icon, ha-tile-info")].map(box).filter(present), features, sliders, swatches, switches };
+    return { icon: [...root.querySelectorAll("ha-tile-icon, ha-tile-info")].map(box).filter(present), title, features, sliders, swatches, switches };
   }
 
   /**
@@ -422,6 +431,18 @@ export class LampsterCard extends LitElement {
       this._mutations.observe(root, { childList: true, subtree: true });
     }
     if (depth > 0) for (const el of root.querySelectorAll("*")) this._watchAdded(el.shadowRoot, depth - 1);
+  }
+
+  /** Redraw when a text inside an element changes: the plain area is as wide as the title and state. */
+  private _watchTexts(el: Element | null): void {
+    for (const root of el ? [el, el.shadowRoot] : []) {
+      if (!root) continue;
+      if (!this._texts.has(root)) {
+        this._texts.add(root);
+        this._mutations.observe(root, { childList: true, characterData: true, subtree: true });
+      }
+      for (const child of root.querySelectorAll("*")) if (child.shadowRoot) this._watchTexts(child);
+    }
   }
 
   // A timer, not the next screen paint: paints stop when nothing on the page
@@ -477,6 +498,14 @@ export class LampsterCard extends LitElement {
     this._tile?.classList.toggle("light", look.tone === "light");
     this._tile?.classList.toggle("dark", look.tone === "dark");
 
+    // The title and state have the color that reads best on their plain area;
+    // the features keep the text color of the finish
+    const info = this._tile?.shadowRoot?.querySelector<HTMLElement>("ha-tile-info");
+    for (const [property, value] of [["--primary-text-color", look.title?.text], ["text-shadow", look.title?.shadow]] as const) {
+      if (value) info?.style.setProperty(property, value);
+      else info?.style.removeProperty(property);
+    }
+
     // The features' areas are kept clear of the texture (rust, wear or splatter)
     let texture = look.svg;
     if (areas.length && texture) {
@@ -489,6 +518,7 @@ export class LampsterCard extends LitElement {
       bg: look.bg,
       texture: `<defs>${textureFilters(p, pattern)}</defs>${texture}`,
       gloss: look.gloss ? GLOSS : "none",
+      plain: look.title && controls.title ? plainArea(look.title.color, controls.title) : {},
       channels: inConsole ? areas : [],
       fasteners: this._fasteners(look, frame, inConsole),
     };

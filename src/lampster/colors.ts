@@ -9,6 +9,17 @@ export const luma = (color: string): number => {
   return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
 };
 
+/** The contrast of two colors, from 1 to 21 (WCAG 2). */
+export const contrast = (a: string, b: string): number => {
+  const light = (color: string) => {
+    const n = parseInt(color.slice(1), 16);
+    const [r, g, blue] = [n >> 16, (n >> 8) & 255, n & 255].map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * blue;
+  };
+  const [low, high] = [light(a), light(b)].sort((p, q) => p - q);
+  return (high + 0.05) / (low + 0.05);
+};
+
 // Home Assistant's named theme colors, as its color picker lists them
 const THEME_COLORS = [
   "primary", "accent", "red", "pink", "purple", "deep-purple", "indigo", "blue", "light-blue", "cyan", "teal", "green", "light-green",
