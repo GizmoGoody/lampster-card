@@ -303,16 +303,21 @@
   const styles = ["none", "polished", "brushed", "rusted", "painted", ...colors("army", ["black", "blue", "gold", "green", "red", "white"]),
     ...colors("artsy", ["black", "gold", "green", "red", "white"]), ...colors("color", ["black", "blue", "gold", "green", "red"])];
   const inline = { features: feature("light-brightness", "light-effect") }; // the gallery shows every card expanded
-  // The title and state, and the effect menu, on these stay just below 4.5:1: the finish's color is
-  // never shifted (the owner's decision of 2026-12-31)
-  const decided = { unmeasured: { selector: "ha-tile-info, ha-control-select-menu", reason: "the finish's own color, decided by the owner" } };
-  const below = ["painted", "army_green", "artsy_red", "color_red"];
+  // Texts below 4.5:1, by name, as a finish's color is never shifted: the
+  // effect menu on four finishes (the owner's decision of 2026-12-31), and the
+  // title and state on seven (to be decided by the owner)
+  const menuBelow = ["painted", "army_green", "artsy_red", "color_red"];
+  const titleBelow = ["painted", "army_blue", "army_red", "artsy_red", "color_blue", "color_green", "color_red"];
+  const below = (style) => {
+    const selector = [titleBelow.includes(style) && "ha-tile-info", menuBelow.includes(style) && "ha-control-select-menu"].filter(Boolean).join(", ");
+    return selector ? { unmeasured: { selector, reason: "the finish's own color; see S-6 and S-7" } } : {};
+  };
   gallery(() => [
-    ...styles.map((style) => ({ name: style, config: { entity: lamp, style: { finish: style }, ...inline }, ...(below.includes(style) ? decided : {}) })),
+    ...styles.map((style) => ({ name: style, config: { entity: lamp, style: { finish: style }, ...inline }, ...below(style) })),
     ...["polished", "rusted", "army_black", "artsy_white"].flatMap((style) => ["match", "flat", "console"].map((features_style) =>
       ({ name: `${style}, ${features_style}, all features`, config: { ...large, style: { finish: style }, features_options: { style: features_style } } }))),
     { name: "white light", config: { ...large, entity: "light.lampster_white", style: { finish: "rusted" } } },
-    { name: "off", config: { ...large, entity: "light.lampster_off", style: { finish: "color_red" } }, ...decided },
+    { name: "off", config: { ...large, entity: "light.lampster_off", style: { finish: "color_red" } }, ...below("color_red") },
     { name: "unavailable", config: { entity: "light.lampster_gone", style: { finish: "brushed" }, ...inline } },
   ]);
 })();
