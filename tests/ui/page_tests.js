@@ -205,6 +205,20 @@
     expectEqual(saved.at(-1), { type: "custom:lampster-card", entity: lamp, color: "red", style: { finish: "rusted" } }, "the card saved");
   });
 
+  test("E-12 editor: a light the Lamp field does not offer is kept", async () => {
+    // A light without a device, as a group of lights
+    const card = { type: "custom:lampster-card", entity: "light.room_group", features: feature("light-brightness") };
+    const { editor, saved, tile, section, form } = await editorFor(card);
+    await until(() => deep(editor, "ha-selector-device")[0], "the Lamp field");
+    expect(!saved.length, `opening the editor saves ${JSON.stringify(saved.at(-1))}`);
+    await section("Style");
+    setForm(await form("style"), { finish: "rusted" });
+    await until(() => saved.at(-1)?.style?.finish === "rusted", "the finish to be saved");
+    setForm(formOf(tile), { color: "red" });
+    await until(() => saved.at(-1).color === "red", "a tile option to be saved");
+    expectEqual(saved.at(-1), { ...card, color: "red", style: { finish: "rusted" } }, "the card saved");
+  });
+
   test("E-6, E-8 editor: Randomize, and the fasteners by picture", async () => {
     const { editor, saved, section } = await editorFor({ entity: lamp });
     await section("Style");

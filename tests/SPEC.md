@@ -80,6 +80,7 @@ The card package's standard checks (STD-1 to STD-12) run on the page standard. S
 | E-9 | Settings the card refuses are refused, not repaired. The tile card's own refusal is shown | editor |
 | E-10 | The Lamp field is Home Assistant's device picker with the integration's lamps. The card saves the lamp's light | editor, standard |
 | E-11 | Every field says what it is for, and then only what the chosen option does | editor |
+| E-12 | A card for another light, which only YAML can set, keeps that light: its editor opens without a change, and saves every option with it | editor, real HA |
 
 ## Views
 

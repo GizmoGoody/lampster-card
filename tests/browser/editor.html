@@ -52,6 +52,20 @@
     await wait(30);
     check("E-10 lamp", last().entity === OTHER_LAMP, `another lamp saves its light (${last().entity})`);
 
+    // A light the Lamp field does not offer (YAML can set it): of another integration, or without a device, as a group
+    for (const [entity, device] of [["light.bulb", "dev_hue"], ["light.room_group", undefined]]) {
+      const card = { ...base, entity };
+      const other = await open(card);
+      const field = deep(other, "ha-form").find((form) => form.field("device"));
+      check(`E-12 ${entity}`, !other.sent.length && field.data.device === device && !!tileEditorOf(other) && !other.shadowRoot.querySelector("ha-alert"), `the editor opens, and changes nothing (${JSON.stringify(other.sent)})`);
+      other.shadowRoot.getElementById("style").edit({ finish: "rusted" });
+      await wait(30);
+      check(`E-12 ${entity}`, same(other.sent.at(-1), { ...card, style: { finish: "rusted" } }), `the card's own options are saved with that light (${JSON.stringify(other.sent.at(-1))})`);
+      tileEditorOf(other).change({ name: "Desk" });
+      await wait(30);
+      check(`E-12 ${entity}`, same(other.sent.at(-1), { ...card, style: { finish: "rusted" }, name: "Desk" }), `and so are the tile card's (${JSON.stringify(other.sent.at(-1))})`);
+    }
+
     // The fields, their labels and their help
     await set(base);
     check("E-3 fields", same(sections(), ["The Lampster", "Style", "Fasteners", "Features", "Badges", "Views"]), `the sections (${sections().join(", ")})`);
