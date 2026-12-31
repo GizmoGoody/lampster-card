@@ -391,7 +391,7 @@
       ({ name: `${style}, ${features_style}, all features`, config: { ...large, style: { finish: style }, features_options: { style: features_style } } }))),
     ...["match", "console"].map((features_style) => ({
       name: `color and color temperature, ${features_style}`,
-      config: { ...large, style: { head_color: "red", pattern: 98950 }, fasteners: { spacing: 16 }, features_options: { style: features_style }, features: feature("light-brightness", "light-color", "light-color-temp", "light-effect") },
+      config: { ...large, style: { head_color: "red" }, fasteners: { spacing: 16 }, features_options: { style: features_style }, features: feature("light-brightness", "light-color", "light-color-temp", "light-effect") },
     })),
     { name: "white light", config: { ...large, entity: "light.lampster_white", style: { finish: "rusted" } } },
     { name: "off", config: { ...large, entity: "light.lampster_off", style: { finish: "color_red" } }, ...below("color_red") },
