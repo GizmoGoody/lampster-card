@@ -210,7 +210,7 @@ customElements.define("hui-tile-card", class extends StandIn {
       .top { display: flex; align-items: center; gap: 10px; }
       ha-tile-icon { display: block; width: 36px; height: 36px; border-radius: var(--ha-tile-icon-border-radius, 50%); overflow: hidden; }
       img { width: 36px; height: 36px; }
-      ha-tile-info { flex: 1; color: var(--primary-text-color, #fff); }
+      ha-tile-info { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--primary-text-color, #fff); }
       .top hui-card-features { flex: 1.2; }
     </style><ha-card>
       <div class="top"><ha-tile-icon>${picture ? `<img src="${picture}">` : "icon"}</ha-tile-icon><ha-tile-info>The Lampster</ha-tile-info>
