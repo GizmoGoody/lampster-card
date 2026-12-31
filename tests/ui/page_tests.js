@@ -304,8 +304,8 @@
     ...colors("artsy", ["black", "gold", "green", "red", "white"]), ...colors("color", ["black", "blue", "gold", "green", "red"])];
   const inline = { features: feature("light-brightness", "light-effect") }; // the gallery shows every card expanded
   // Texts below 4.5:1, by name, as a finish's color is never shifted: the
-  // effect menu on four finishes (the owner's decision of 2026-12-31), and the
-  // title and state on seven (to be decided by the owner)
+  // effect menu on four finishes, and the title and state on seven (the
+  // owner's decisions of 2026-12-31)
   const menuBelow = ["painted", "army_green", "artsy_red", "color_red"];
   const titleBelow = ["painted", "army_blue", "army_red", "artsy_red", "color_blue", "color_green", "color_red"];
   const below = (style) => {
