@@ -1,16 +1,26 @@
 /**
  * Checks of how a card is drawn, for every page that draws cards. addCard()
  * puts a card on the page; checkLooks() checks them all, by the IDs in
- * tests/SPEC.md. The pages run on v1.0.0 as well (run.py <card.js>).
+ * tests/SPEC.md. The pages name the options of the groups without their
+ * group (style: the finish); grouped() is the configuration they stand for.
  */
 const cards = [];
 window.features = (...types) => types.map((type) => ({ type }));
 window.everyFeature = features("light-brightness", "light-color-temp", "light-color-favorites", "light-effect", "toggle");
 
+window.grouped = ({ style: finish, paint_color, head_color, pattern, features_style, ...config }) => {
+  const given = (options) => Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined));
+  const style = given({ finish, paint_color, head_color, pattern }), features_options = given({ style: features_style });
+  return {
+    type: "custom:lampster-card", entity: "light.the_lampster", ...config,
+    ...(Object.keys(style).length ? { style } : {}), ...(Object.keys(features_options).length ? { features_options } : {}),
+  };
+};
+
 /** Add a card: a title, its configuration, its size, a CSS class on its cell, and what to expect (head, pressed). */
 window.addCard = (title, config, { width = 400, height = 112, className = "", hass = makeHass(), ...expected } = {}) => {
   const card = document.createElement("lampster-card");
-  card.setConfig({ type: "custom:lampster-card", entity: "light.the_lampster", ...config });
+  card.setConfig(grouped(config));
   card.hass = hass;
   const cell = document.createElement("div");
   cell.className = className;

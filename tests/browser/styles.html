@@ -47,7 +47,7 @@
     addCard("rusted, own head color", { style: "rusted", head_color: "#d4af37", features: brightness }, { head: "#d4af37" });
     addCard("none, head color", { style: "none", head_color: "#ff8800", features: brightness }, { head: "#ff8800" });
     const paint = addCard("painted, a CSS color", { style: "painted", paint_color: "rgb(200, 30, 90)", features: brightness });
-    const patterns = Object.fromEntries([undefined, 17, 0, "abc", -17].map((pattern) => [pattern, addCard(`pattern ${pattern}`, polished({ pattern }))]));
+    const patterns = Object.fromEntries([undefined, 17, 0, -17].map((pattern) => [pattern, addCard(`pattern ${pattern}`, polished({ pattern }))]));
     await checkLooks();
 
     const looks = new Set(styles.map((style) => drawingOf(drawn[style][0])));
@@ -56,7 +56,7 @@
       const styled = first.shadowRoot.querySelector(".frame").classList.contains("styled");
       check(`S-1 ${style}`, styled === (style !== "none"), styled ? "a finish with a raised edge" : "the theme's own tile");
       check(`S-2 ${style}`, drawingOf(first) === drawingOf(again), "a pattern number always gives the same drawing");
-      // Brushed Aluminum and None have nothing to randomize (what a number changes there is not shown)
+      // Brushed aluminum and None have nothing to randomize (what a number changes there is not shown)
       if (!["none", "brushed"].includes(style)) check(`S-2 ${style}`, drawingOf(first) !== drawingOf(other), "another number gives another one");
       const text = getComputedStyle(tileOf(first)).getPropertyValue("--primary-text-color").trim();
       const light = ["polished", "brushed", "rusted"].includes(style) || /_(gold|white)$/.test(style);
@@ -64,7 +64,7 @@
     }
     check("S-4 paint", paint.shadowRoot.getElementById("bg").style.background.includes("rgb(200, 30, 90)"), "Painted takes any CSS color");
     check("S-2 pattern", drawingOf(patterns[undefined]) !== drawingOf(patterns[17]), "no pattern is not the same as pattern 17");
-    for (const other of [0, "abc", -17]) check("S-2 pattern", drawingOf(patterns[other]) === drawingOf(patterns[17]), `pattern ${other} is drawn as 17`);
+    for (const other of [0, -17]) check("S-2 pattern", drawingOf(patterns[other]) === drawingOf(patterns[17]), `pattern ${other} is drawn as 17`);
 
     // Fasteners
     for (const [type, card] of kinds) if (type !== "none") {

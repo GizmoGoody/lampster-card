@@ -1,20 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { explicit, tileConfig, validate } from "../../src/card/options";
+import { convert } from "../../src/card/convert";
+import { checkConfig, minimal, settings, tileConfig } from "../../src/card/options";
 import { drawStyle } from "../../src/lampster/drawing";
 import { fastenerPositions, parseSpacing } from "../../src/lampster/fasteners";
 import { headPicture, lensColor } from "../../src/lampster/head";
-import { STYLES } from "../../src/lampster/styles";
+import { FINISHES, RANDOMIZED } from "../../src/lampster/styles";
 
-const styles = Object.keys(STYLES);
+const finishes = FINISHES.map(([id]) => id);
 const entity = "light.the_lampster";
 
 describe("S-1, S-2 drawings", () => {
-  it("has 21 styles", () => expect(styles).toHaveLength(21));
-  it.each(styles)("%s: a pattern number always gives the same drawing", (style) => {
-    const draw = (pattern?: number) => JSON.stringify(drawStyle({ style, pattern }, "#1f6f78", "p", 400, 112));
+  it("has 21 finishes", () => expect(finishes).toHaveLength(21));
+  it.each(finishes)("%s: a pattern number always gives the same drawing", (finish) => {
+    const draw = (pattern?: number) => JSON.stringify(drawStyle({ finish, pattern }, "#1f6f78", "p", 400, 112));
     expect(draw(4242)).toBe(draw(4242));
     expect(draw()).toBe(draw());
-    if (!["none", "brushed"].includes(style)) expect(draw(4242)).not.toBe(draw(7));
+    if (!["none", "brushed"].includes(finish)) expect(draw(4242)).not.toBe(draw(7));
   });
 });
 
@@ -44,18 +45,109 @@ describe("C-3 the head", () => {
 });
 
 describe("C-1, C-7, E-1, E-5 options", () => {
-  it.each(styles)("%s: what the editor saves is accepted, and saving it again changes nothing", (style) => {
-    const saved = explicit({ entity, style });
-    expect(() => validate(saved)).not.toThrow();
-    expect(explicit(saved)).toEqual(saved);
-    expect(saved.head_color).toBe(style === "none" ? "light-grey" : "match");
-    expect("features_style" in saved).toBe(style !== "none");
-    expect("paint_color" in saved).toBe(style === "painted");
+  const error = (config: object): string => {
+    try {
+      checkConfig({ entity, ...config });
+      return "";
+    } catch (err) {
+      return (err as Error).message;
+    }
+  };
+  it.each(finishes)("%s: is saved without defaults, and saving it again changes nothing", (finish) => {
+    const defaults = { finish, paint_color: "teal", head_color: finish === "none" ? "light-grey" : "match" };
+    const saved = minimal({ entity, style: defaults, features_options: { style: "match" }, fasteners: { type: "rivets", color: "match", spacing: 4 }, vertical: false, features_position: "bottom" });
+    expect(saved).toEqual({ entity, ...(finish === "polished" ? {} : { style: { finish } }) });
+    expect(error(saved)).toBe("");
+    expect(minimal(saved)).toEqual(saved);
+    expect(settings(saved)).toEqual({ ...defaults, features_style: "match", fasteners: { type: "rivets", color: "match", spacing: 4 } });
+  });
+  it.each(finishes)("%s: is saved without options that do nothing on it", (finish) => {
+    const style = { finish, paint_color: "red", head_color: "amber", pattern: 17 };
+    const saved = minimal({ entity, style, features_options: { style: "flat" }, fasteners: { type: "none", color: "red", spacing: 8 } });
+    expect("paint_color" in saved.style).toBe(finish === "painted");
+    expect(saved.style.pattern).toBe(RANDOMIZED(finish) ? 17 : undefined);
+    expect(saved.style.head_color).toBe("amber");
+    expect(saved.features_options).toEqual(finish === "none" ? undefined : { style: "flat" });
+    expect(saved.fasteners).toEqual({ type: "none" });
   });
   it("keeps the card's own options from the tile card", () => {
-    expect(tileConfig({ ...explicit({ entity, style: "painted", pattern: 5 }), name: "Desk" })).toEqual({ type: "tile", entity, name: "Desk", show_entity_picture: true });
+    expect(tileConfig({ entity, style: { finish: "painted", pattern: 5 }, fasteners: { type: "hex" }, features_options: { style: "flat" }, name: "Desk" })).toEqual({ type: "tile", entity, name: "Desk", show_entity_picture: true });
   });
-  it("reads a pattern as a whole number, or as 17", () => {
-    expect([4.6, -9, "12", 0, "abc"].map((pattern) => validate({ entity, pattern }).pattern)).toEqual([5, 9, 12, 17, 17]);
+  it("reads a pattern as a whole number above 0, or as 17", () => {
+    expect([4.6, -9, 0].map((pattern) => settings({ entity, style: { pattern } }).pattern)).toEqual([5, 9, 17]);
+    expect("pattern" in settings({ entity })).toBe(false);
+  });
+  it("names what an option can be", () => {
+    expect(error({ entity: undefined })).toBe("Choose The Lampster's light entity");
+    expect(error({ style: { finish: "nope" } })).toMatch(/^Unknown style\.finish: nope\. Use none, polished, .*color_green or color_red$/);
+    expect(error({ style: { colour: "red" } })).toBe("Unknown option: style.colour. Use finish, paint_color, head_color or pattern");
+    expect(error({ style: { pattern: "abc" } })).toBe("Unknown style.pattern: abc. Use a number");
+    expect(error({ style: { finish: "none", head_color: "match" } })).toMatch(/^style\.head_color cannot be match with finish none.*Use a theme color/);
+    expect(error({ style: { head_color: 5 } })).toMatch(/^Unknown style\.head_color: 5\. Use match, a theme color such as amber/);
+    expect(error({ style: { paint_color: ["red"] } })).toMatch(/^Unknown style\.paint_color: \["red"\]\. Use a theme color such as amber/);
+    expect(error({ fasteners: "rivets" })).toBe("fasteners must be a group with type, color or spacing");
+    expect(error({ fasteners: { type: "nails" } })).toBe("Unknown fasteners.type: nails. Use rivets, phillips, hex, socket or none");
+    expect(error({ fasteners: { size: 3 } })).toBe("Unknown option: fasteners.size. Use type, color or spacing");
+    expect(error({ fasteners: { spacing: 3 } })).toMatch(/^Unknown fasteners\.spacing: 3\. Use 0, 2, 4, 8, 16, 32, 64, 0E, .*or 64E$/);
+    expect(error({ features_options: { style: "channel" } })).toBe("Unknown features_options.style: channel. Use match, flat or console");
+    expect(error({ finish: "rusted" })).toBe("Unknown option: finish. Use style, fasteners or features_options");
+    expect(error({ features_position: "inline", view_layout: {}, visibility: [] })).toBe("");
+  });
+});
+
+// Temporary, see src/card/convert.ts
+describe("O-1 to O-3 options as v1.0.0 saved them", () => {
+  // What v1.0.0's editor wrote: every option the style uses, defaults included
+  const old = (style: string, own: Record<string, unknown> = {}) => ({
+    type: "custom:lampster-card", entity, features: [{ type: "light-brightness" }], style,
+    ...(style === "painted" ? { paint_color: "teal" } : {}),
+    head_color: style === "none" ? "light-grey" : "match",
+    ...(style === "none" ? {} : { features_style: "match" }),
+    fasteners: { type: "rivets", color: "match", spacing: 4 },
+    ...own,
+  });
+  it.each(finishes)("%s: with every default, as v1.0.0 wrote it", (finish) => {
+    const now = convert(old(finish));
+    expect(() => checkConfig(now)).not.toThrow();
+    expect(now).toEqual({
+      type: "custom:lampster-card", entity, features: [{ type: "light-brightness" }],
+      style: { finish, ...(finish === "painted" ? { paint_color: "teal" } : {}), head_color: finish === "none" ? "light-grey" : "match" },
+      ...(finish === "none" ? {} : { features_options: { style: "match" } }),
+      fasteners: { type: "rivets", color: "match", spacing: 4 },
+    });
+    expect(convert(now)).toBe(now);
+  });
+  it.each(finishes)("%s: with options of its own", (finish) => {
+    const own = {
+      head_color: "#7a1f5c", fasteners: { type: "hex", color: "amber", spacing: "8E" }, name: "Desk",
+      ...(finish === "painted" ? { paint_color: "red" } : {}), ...(RANDOMIZED(finish) ? { pattern: 17 } : {}), ...(finish === "none" ? {} : { features_style: "console" }),
+    };
+    const now = convert(old(finish, own));
+    expect(() => checkConfig(now)).not.toThrow();
+    expect(minimal(now)).toEqual({
+      type: "custom:lampster-card", entity, features: [{ type: "light-brightness" }], name: "Desk",
+      style: { ...(finish === "polished" ? {} : { finish }), head_color: "#7a1f5c", ...(finish === "painted" ? { paint_color: "red" } : {}), ...(RANDOMIZED(finish) ? { pattern: 17 } : {}) },
+      ...(finish === "none" ? {} : { features_options: { style: "console" } }),
+      fasteners: { type: "hex", color: "amber", spacing: "8E" },
+    });
+  });
+  it("leaves a card alone that has none of them", () => {
+    for (const now of [{ entity }, { entity, style: { finish: "rusted" }, fasteners: { spacing: "4E" } }, { entity, features_options: { style: "flat" } }]) expect(convert(now)).toBe(now);
+  });
+  it("lets an option in its group win", () => {
+    expect(convert({ entity, style: { finish: "rusted", pattern: 3 }, pattern: 9, features_style: "flat", features_options: { style: "console" } }))
+      .toEqual({ entity, style: { finish: "rusted", pattern: 3 }, features_options: { style: "console" } });
+  });
+  it("gives what v1.0.0 read another way the options that draw the same", () => {
+    const pattern = (value: unknown) => convert({ entity, pattern: value }).style.pattern;
+    expect([4.6, -9, "12", 0, "abc", null].map(pattern)).toEqual([5, 9, 12, 17, 17, 17]);
+    expect(convert({ entity, fasteners: { spacing: "4" } })).toEqual({ entity, fasteners: { spacing: 4 } });
+    expect(convert({ entity, fasteners: { spacing: "8e" } })).toEqual({ entity, fasteners: { spacing: "8E" } });
+    expect(convert({ entity, style: "rusted", paint_color: "red", head_color: null, fasteners: { type: "hex", size: 3 } })).toEqual({ entity, style: { finish: "rusted" }, fasteners: { type: "hex" } });
+    expect(convert({ entity, style: "rusted", fasteners: null })).toEqual({ entity, style: { finish: "rusted" } });
+  });
+  it("leaves a wrong value for the card to refuse", () => {
+    for (const wrong of [{ style: "nope" }, { features_style: "channel" }, { style: "rusted", fasteners: "rivets" }, { style: "none", head_color: "match" }])
+      expect(() => checkConfig(convert({ entity, ...wrong }))).toThrow(/Use |must be a group/);
   });
 });

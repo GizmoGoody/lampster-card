@@ -24,6 +24,9 @@ export function parseSpacing(value: unknown): Spacing | null {
   return { gaps, ends: Boolean(m[2]), value: m[2] ? `${gaps}E` : gaps };
 }
 
+/** Every spacing, as it is saved. */
+export const SPACINGS: Choice<number | string>[] = [...GAPS, ...GAPS.map(([gaps, label]): Choice => [`${gaps}E`, `${label}, ends`])];
+
 // Fasteners take their color from "color" on each <use>, so they can match the style or be custom
 export function fastenerSymbols(p: string): string {
   return `

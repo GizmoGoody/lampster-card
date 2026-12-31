@@ -9,7 +9,8 @@
   const feature = (...types) => types.map((type) => ({ type }));
   const all = feature("light-brightness", "light-color-temp", "light-color-favorites", "light-effect", "toggle");
   const large = { entity: lamp, features: all, features_position: "inline" };
-  const inConsole = { ...large, features_style: "console" };
+  const consoleStyle = { features_options: { style: "console" } };
+  const inConsole = { ...large, ...consoleStyle };
   const head = (card) => decodeURIComponent(deep(deep(tileOf(card), "ha-tile-icon")[0], "img")[0]?.src ?? "");
   const channels = (card) => [...card.shadowRoot.querySelectorAll("#channels .channel")];
   // The parts of Home Assistant's controls the console look changes
@@ -136,33 +137,57 @@
     expectEqual(calls, [["light", "turn_on", { entity_id: lamp, color_temp_kelvin: 3200 }]], "the actions performed");
   });
 
-  test("E-1 to E-3 editor: the defaults are written out, and the tile options and the card's are there", async () => {
-    const { editor, saved } = host(await customElements.get("lampster-card").getConfigElement(), { type: "custom:lampster-card", entity: lamp });
+  const editorFor = async (config) => {
+    const { editor, saved } = host(await customElements.get("lampster-card").getConfigElement(), { type: "custom:lampster-card", ...config });
     const tile = await tileEditorIn(editor);
     await sleep(500);
-    const written = { type: "custom:lampster-card", entity: lamp, style: "polished", head_color: "match", features_style: "match", fasteners: { type: "rivets", color: "match", spacing: 4 } };
-    expectEqual(saved.at(-1), written, "the card saved when the editor opens");
-    const schema = JSON.stringify(formOf(tile).schema);
-    expect(!/"name":"(icon|show_entity_picture)"/.test(schema), "Icon or Show entity picture is offered");
-    expect(/"name":"color"/.test(schema), "the other tile options are not there");
-    await until(() => deep(editor, "ha-selector-select").length >= 3 && deep(editor, "ha-selector-ui_color").length >= 2, "the style's fields");
+    // The product's inner sections are collapsed until they are opened
+    const section = async (name) => {
+      const panel = await until(() => deep(editor, "ha-expansion-panel").find((p) => p.querySelector(":scope > [slot=header]")?.textContent.trim() === name), `the ${name} section`);
+      panel.expanded = true;
+      return panel;
+    };
+    const form = (id) => until(() => editor.shadowRoot.getElementById(id), `the ${id} form`);
+    return { editor, saved, tile, section, form };
+  };
 
-    const form = (name) => deep(editor, "ha-form").find((f) => JSON.stringify(f.schema ?? "").includes(`"name":"${name}"`) && f !== formOf(tile));
-    setForm(form("collection"), { style: "rusted" });
-    await until(() => saved.at(-1).style === "rusted", "the style to be saved");
+  test("E-1 to E-3, E-10 editor: defaults are not saved, and the lamp, the tile options and the card's are there", async () => {
+    const { editor, saved, tile, section, form } = await editorFor({ entity: lamp });
+    expect(!saved.length, `opening the editor saves ${JSON.stringify(saved.at(-1))}`);
+    const schema = JSON.stringify(formOf(tile).schema);
+    expect(!/"name":"(entity|icon|show_entity_picture)"/.test(schema), "Entity, Icon or Show entity picture is offered");
+    expect(/"name":"color"/.test(schema), "the other tile options are not there");
+    expect(deep(editor, "ha-selector-device")[0]?.value === hass().entities[lamp].device_id, "the Lamp field does not show the lamp");
+    await section("Style");
+    await until(() => deep(editor, "ha-selector-select").length >= 2 && deep(editor, "ha-selector-ui_color").length >= 1, "the style's fields");
+
+    setForm(await form("style"), { finish: "rusted" });
+    await until(() => saved.at(-1)?.style?.finish === "rusted", "the finish to be saved");
     setForm(formOf(tile), { color: "red" });
     await until(() => saved.at(-1).color === "red", "a tile option to be saved");
-    expect(saved.at(-1).style === "rusted" && !("show_entity_picture" in saved.at(-1)), `the tile option changed the card's own (${JSON.stringify(saved.at(-1))})`);
+    expectEqual(saved.at(-1), { type: "custom:lampster-card", entity: lamp, color: "red", style: { finish: "rusted" } }, "the card saved");
   });
 
   test("E-6, E-8 editor: Randomize, and the fasteners by picture", async () => {
-    const { editor, saved } = host(await customElements.get("lampster-card").getConfigElement(), { type: "custom:lampster-card", entity: lamp });
-    await tileEditorIn(editor);
-    const randomize = await until(() => deep(editor, "#randomize").find(isShown), "Randomize");
-    await realClick(randomize);
-    await until(() => saved.at(-1)?.pattern > 0, "a new pattern");
-    await realClick(deep(editor, '#fastenerChoices [data-value="hex"]')[0]);
-    await until(() => saved.at(-1).fasteners.type === "hex", "hex fasteners");
+    const { editor, saved, section } = await editorFor({ entity: lamp });
+    await section("Style");
+    await realClick(await until(() => deep(editor, "#randomize").find(isShown), "Randomize"));
+    await until(() => saved.at(-1)?.style?.pattern > 0, "a new pattern");
+    await section("Fasteners");
+    await realClick(await until(() => deep(editor, '#fastenerChoices [data-value="hex"]').find(isShown), "the fasteners"));
+    await until(() => saved.at(-1).fasteners?.type === "hex", "hex fasteners");
+  });
+
+  // Temporary, see src/card/convert.ts
+  test("O-1, O-3, O-4 options as v1.0.0 saved them: drawn, noted while the dashboard is edited, and converted by the editor", async () => {
+    const old = { entity: lamp, style: "army_green", head_color: "match", pattern: 42, features_style: "console", fasteners: { type: "rivets", color: "match", spacing: 4 } };
+    const card = await show(old);
+    await until(() => card.shadowRoot.querySelectorAll("#fasteners use").length, "the card to be drawn");
+    card.preview = true;
+    const alert = await until(() => card.shadowRoot.querySelector("ha-alert"), "the note");
+    await until(() => alert.shadowRoot && alert.getBoundingClientRect().height > 20, "Home Assistant's alert");
+    const { saved } = await editorFor(old);
+    expectEqual(saved.at(-1), { type: "custom:lampster-card", entity: lamp, style: { finish: "army_green", pattern: 42 }, features_options: { style: "console" } }, "the options for Save");
   });
 
   // Every style, and the controls with every features style
@@ -175,11 +200,11 @@
   const undecided = (selector) => ({ unmeasured: { selector, reason: "below 4.5:1 since v1.0.0, to be decided by the owner" } });
   const low = ["rusted", "painted", "army_blue", "army_green", "army_red", "artsy_black", "artsy_green", "artsy_red", "color_blue", "color_green", "color_red"];
   gallery(() => [
-    ...styles.map((style) => ({ name: style, config: { entity: lamp, style, features_style: "console", ...inline }, ...(low.includes(style) ? undecided("ha-tile-info") : {}) })),
+    ...styles.map((style) => ({ name: style, config: { entity: lamp, style: { finish: style }, ...consoleStyle, ...inline }, ...(low.includes(style) ? undecided("ha-tile-info") : {}) })),
     ...["polished", "army_black", "artsy_white"].flatMap((style) => ["match", "flat", "console"].map((features_style) =>
-      ({ name: `${style}, ${features_style}, all features`, config: { ...large, style, features_style }, ...(style === "polished" && features_style === "console" ? undecided("hui-card-features") : {}) }))),
-    { name: "white light", config: { ...inConsole, entity: "light.lampster_white", style: "rusted" }, ...undecided("ha-tile-info") },
-    { name: "off", config: { ...inConsole, entity: "light.lampster_off", style: "color_red" }, ...undecided("ha-tile-info, hui-card-features") },
-    { name: "unavailable", config: { entity: "light.lampster_gone", style: "brushed", ...inline } },
+      ({ name: `${style}, ${features_style}, all features`, config: { ...large, style: { finish: style }, features_options: { style: features_style } }, ...(style === "polished" && features_style === "console" ? undecided("hui-card-features") : {}) }))),
+    { name: "white light", config: { ...inConsole, entity: "light.lampster_white", style: { finish: "rusted" } }, ...undecided("ha-tile-info") },
+    { name: "off", config: { ...inConsole, entity: "light.lampster_off", style: { finish: "color_red" } }, ...undecided("ha-tile-info, hui-card-features") },
+    { name: "unavailable", config: { entity: "light.lampster_gone", style: { finish: "brushed" }, ...inline } },
   ]);
 })();

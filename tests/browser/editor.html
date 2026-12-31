@@ -2,126 +2,144 @@
 <meta charset="utf-8">
 <title>The Lampster card: the editor</title>
 <style>
-  body { margin: 0; padding: 16px; background: #120b19; color: #ddd; font: 13px Roboto, "Segoe UI", sans-serif; }
-  #cards { display: flex; flex-wrap: wrap; gap: 12px 20px; }
-  figure { margin: 0; } figcaption { margin-bottom: 4px; color: #aaa; }
-  .scaled { transform: scale(0.8); transform-origin: 0 0; }
-  /* A theme with large card corners and pill-shaped features */
-  .pill { --ha-card-border-radius: 34px; --ha-card-features-border-radius: 9999px; }
+  body { margin: 0; padding: 16px; background: #111; color: #ddd; font: 13px Roboto, "Segoe UI", sans-serif; }
   pre { white-space: pre-wrap; }
 </style>
-<script src="stand-ins.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/stand-ins.js"></script>
+<script src="lampster.js"></script>
 <script src="../../node_modules/@gizmogoody/card-package/testing/browser/load.js" data-card="lampster-card"></script>
 <script src="../../node_modules/@gizmogoody/card-package/testing/browser/checks.js"></script>
-<script src="looks.js"></script>
 <div id="cards"></div>
 <pre id="report" data-result="running">running</pre>
 <script>
   runChecks(async () => {
-    const base = { type: "custom:lampster-card", entity: "light.the_lampster", features: features("light-brightness") };
-    const open = async (config, parent = document.getElementById("cards")) => {
-      const editor = document.createElement("lampster-card-editor");
-      const sent = [];
-      editor.addEventListener("config-changed", (ev) => sent.push(ev.detail.config));
-      editor.hass = makeHass();
-      parent.append(editor);
-      editor.setConfig(config);
-      await wait(300);
-      return { editor, sent };
+    const base = { type: "custom:lampster-card", entity: LAMP, features: features("light-brightness") };
+    const open = async (config) => {
+      const editor = placeEditor(document.createElement("lampster-card-editor"), config, makeHass());
+      await until(() => tileEditorOf(editor));
+      await wait(50);
+      return editor;
     };
-    const { editor, sent } = await open(base);
-    const last = () => sent.at(-1);
-    const form = (id) => editor.shadowRoot.getElementById(id);
-    // A change in a form, as Home Assistant's sends it
-    const edit = async (id, changes) => {
-      form(id).dispatchEvent(new CustomEvent("value-changed", { detail: { value: { ...form(id).data, ...changes } } }));
-      await wait(30);
-    };
-    const set = async (config) => { editor.setConfig(config); await wait(30); };
-    const fields = (schema) => schema.flatMap((item) => (item.schema ? fields(item.schema) : [item.name]));
-    const fieldsOf = (id) => (form(id) && shown(form(id).parentElement) ? fields(form(id).schema) : []);
+    const editor = await open(base);
+    const last = () => editor.sent.at(-1);
+    const byId = (id) => editor.shadowRoot.getElementById(id);
+    const edit = async (id, changes) => { byId(id).edit(changes); await wait(30); };
+    const set = async (config) => { editor.sent.length = 0; editor.setConfig(config); await wait(30); };
+    const sections = () => deep(editor, "ha-expansion-panel").map((panel) => textOf(panel.querySelector(":scope > [slot=header]")));
 
-    check("E-1 written out", same(last(), { ...base, style: "polished", head_color: "match", features_style: "match", fasteners: { type: "rivets", color: "match", spacing: 4 } }),
-      `opening a card writes every default out (${JSON.stringify(last())})`);
-    const written = last();
-    sent.length = 0;
+    // Defaults
+    check("E-1 defaults", !editor.sent.length, "opening a card without defaults changes nothing");
+    const written = { ...base, style: { finish: "polished", head_color: "match" }, features_options: { style: "match" }, fasteners: { type: "rivets", color: "match", spacing: 4 } };
     await set(written);
-    check("E-1 written out", !sent.length, "a card that has them all is not changed");
+    check("E-1 defaults", same(last(), base), `options at their defaults are left out (${JSON.stringify(last())})`);
 
     // The tile card's own editor
-    const tileEditor = tileEditorOf(editor);
-    check("E-2 tile options", !/"(icon|show_entity_picture)"/.test(tileEditor.schemaNames), "Icon and Show entity picture are left out");
-    check("E-2 tile options", /"color"/.test(tileEditor.schemaNames) && /"hide_state"/.test(tileEditor.schemaNames), "the other tile options stay");
-    check("E-2 tile options", same(Object.keys(tileEditor.config), ["type", "entity", "features", "show_entity_picture"]), `it gets only tile options (${Object.keys(tileEditor.config).join(", ")})`);
+    const tile = tileEditorOf(editor);
+    check("E-2 tile options", !!tile.field("color") && !!tile.field("hide_state") && !!tile.field("name"), "the other tile options stay");
+    check("E-2 tile options", same(Object.keys(tile.config).sort(), ["entity", "features", "show_entity_picture", "type"]), `it gets only tile options (${Object.keys(tile.config).join(", ")})`);
     let outside = 0;
     editor.addEventListener("config-changed", (ev) => { if (ev.detail.config.type === "tile") outside++; });
-    tileEditor.dispatchEvent(new CustomEvent("config-changed", { bubbles: true, composed: true, detail: { config: { ...tileEditor.config, name: "Desk" } } }));
-    check("E-2 tile options", same(last(), { ...written, name: "Desk" }) && !outside, "its changes are saved with the card's own options, without show_entity_picture");
-    await set(written);
+    await set({ ...base, style: { finish: "rusted" } });
+    tile.change({ name: "Desk" });
+    await wait(30);
+    check("E-2 tile options", same(last(), { ...base, style: { finish: "rusted" }, name: "Desk" }) && !outside, `its changes are saved with the card's own options, without show_entity_picture (${JSON.stringify(last())})`);
 
-    // The fields
-    const label = (name) => form("look").computeLabel({ name });
-    check("E-3 fields", same(["collection", "style", "paint_color", "head_color", "fastener_color", "fastener_spacing", "features_style"].map(label),
-      ["Collection", "Style", "Paint color", "Head color", "Fastener color", "Fastener spacing", "Features style"]), "the fields' labels");
-    check("E-3 fields", same(fieldsOf("look"), ["collection", "style", "head_color"]) && same(fieldsOf("controls"), ["features_style"]) && same(fieldsOf("fasteners"), ["fastener_spacing", "fastener_color"]), "a metal style's fields");
-    const options = (name) => form("look").schema.flatMap((i) => i.schema ?? [i]).find((i) => i.name === name).selector.select.options.map((o) => o.value);
-    check("E-3 fields", same(options("collection"), ["none", "metal", "army", "artsy", "color"]) && same(options("style"), ["polished", "brushed", "rusted", "painted"]), "Style offers the collection's styles");
-    await edit("look", { style: "painted" });
-    check("E-3 fields", fieldsOf("look").includes("paint_color") && last().paint_color === "teal", "Painted has a paint color, teal at first");
-    await edit("look", { collection: "army" });
-    check("E-4 collection", last().style === "army_black" && options("style").length === 6 && !("paint_color" in last()), "a new collection starts on its first style");
+    // The lamp
+    await set(base);
+    const lamp = deep(editor, "ha-form").find((form) => form.field("device"));
+    check("E-10 lamp", lamp.label("device") === "Lamp" && lamp.data.device === "dev_lamp" && lamp.field("device").selector.device.integration === "lampster", `the lamp's device is shown (${lamp.data.device})`);
+    lamp.edit({ device: "dev_desk" });
+    await wait(30);
+    check("E-10 lamp", last().entity === OTHER_LAMP, `another lamp saves its light (${last().entity})`);
 
-    // Options a style does not use are left out
-    await set({ ...written, style: "rusted", pattern: 4242, features_style: "console" });
-    await edit("look", { collection: "none" });
-    check("E-5 unused", last().style === "none" && !("pattern" in last()) && !("features_style" in last()) && last().head_color === "light-grey", "None drops the pattern and features style, and its head has a color");
-    check("E-5 unused", same(fieldsOf("look"), ["collection", "head_color"]) && !fieldsOf("controls").length, "and has no fields for them");
-    await set({ ...written, style: "painted", paint_color: "red", pattern: 9 });
-    await edit("look", { style: "brushed" });
-    check("E-5 unused", !("paint_color" in last()) && !("pattern" in last()), "Brushed Aluminum drops the paint and the pattern");
+    // The fields, their labels and their help
+    await set(base);
+    check("E-3 fields", same(sections(), ["The Lampster", "Style", "Fasteners", "Features"]), `the sections (${sections().join(", ")})`);
+    const fields = (id) => byId(id)?.fields ?? [];
+    check("E-3 fields", same(fields("style"), ["collection", "finish", "head_color"]) && same(fields("fasteners"), ["spacing", "color"]) && same(fields("features"), ["style"]), "a metal finish's fields");
+    check("E-3 fields", same(["collection", "finish", "head_color"].map((name) => byId("style").label(name)), ["Collection", "Finish", "Head color"])
+      && same(["spacing", "color"].map((name) => byId("fasteners").label(name)), ["Fastener spacing", "Fastener color"]) && byId("features").label("style") === "Features style", "the fields' labels");
+    const options = (name) => byId("style").field(name).selector.select.options;
+    check("E-3 fields", same(options("collection").map((o) => o.label), ["None (theme)", "Metal", "Lampster Army", "Lampster Artsy", "Lampster Color"]) && same(options("finish").map((o) => o.label), ["Polished aluminum", "Brushed aluminum", "Rusted steel", "Painted"]), "Finish offers the collection's finishes");
+    await edit("style", { finish: "painted" });
+    check("E-3 fields", fields("style").includes("paint_color") && byId("style").data.paint_color === "teal" && same(last().style, { finish: "painted" }), "Painted has a paint color, teal at first");
+    await edit("style", { paint_color: "red" });
+    check("E-3 fields", same(last().style, { finish: "painted", paint_color: "red" }), "and saves another");
+    await edit("style", { collection: "army" });
+    check("E-4 collection", same(last().style, { finish: "army_black" }) && options("finish").length === 6, "a new collection starts on its first finish");
+
+    // Every menu's help: what it is for, then only the chosen option's
+    for (const finish of ["none", "polished", "brushed", "rusted", "painted", "army_red", "artsy_gold", "color_blue"]) {
+      await set({ ...base, style: { finish } });
+      const helped = ["style", "fasteners", "features"].flatMap((id) => fields(id).map((name) => [name, byId(id).helper(name), byId(id).field(name).selector.select?.options ?? []]));
+      check(`E-11 help ${finish}`, helped.every(([, text, choices]) => {
+        const named = choices.filter((o) => text.includes(`${o.label}: `));
+        return /^[A-Z].*?\. [A-Z0-9].*\.$/.test(text) && (!choices.length || named.length === 1);
+      }), helped.map(([name, text]) => `${name}: ${text}`).join(" | "));
+    }
+    check("E-11 help", textOf(byId("fastenersHelp")) === "What is drawn around the card's edge. Rivets: round heads.", textOf(byId("fastenersHelp")));
+
+    // Options a finish does not use are left out
+    await set({ ...base, style: { finish: "rusted", pattern: 4242 }, features_options: { style: "console" } });
+    await edit("style", { collection: "none" });
+    check("E-5 unused", same(last(), { ...base, style: { finish: "none" } }) && byId("style").data.head_color === "light-grey", `None drops the pattern and the features style, and its head has a color (${JSON.stringify(last())})`);
+    check("E-5 unused", same(fields("style"), ["collection", "head_color"]) && !byId("features") && same(sections(), ["The Lampster", "Style", "Fasteners"]), "and has no fields for them");
+    check("E-5 unused", !byId("style").field("head_color").selector.ui_color.extra_options, "nor a color to match");
+    await set({ ...base, style: { finish: "painted", paint_color: "red", pattern: 9, head_color: "amber" } });
+    await edit("style", { finish: "brushed" });
+    check("E-5 unused", same(last().style, { finish: "brushed", head_color: "amber" }), "Brushed aluminum drops the paint and the pattern, and keeps the head's own color");
 
     // Randomize
-    const randomize = () => form("randomize");
-    check("E-6 randomize", randomize().disabled === true && textOf(randomize()) === "Nothing to randomize", "nothing to randomize on Brushed Aluminum");
-    for (const [style, what] of [["polished", "polish"], ["rusted", "rust"], ["army_red", "wear"], ["artsy_red", "splatter"], ["color_red", "sheen"], ["painted", "sheen"]]) {
-      await set({ ...written, style });
-      check("E-6 randomize", !randomize().disabled && textOf(randomize()) === `Randomize ${what}`, `${style}: ${textOf(randomize())}`);
+    check("E-6 randomize", !byId("randomize"), "nothing to randomize on Brushed aluminum");
+    for (const [finish, what] of [["polished", "polish"], ["rusted", "rust"], ["army_red", "wear"], ["artsy_red", "splatter"], ["color_red", "sheen"], ["painted", "sheen"]]) {
+      await set({ ...base, style: { finish } });
+      check("E-6 randomize", textOf(byId("randomize")) === `Randomize ${what}`, `${finish}: ${textOf(byId("randomize"))}`);
     }
-    randomize().click();
-    check("E-6 randomize", Number.isInteger(last().pattern) && last().pattern >= 1 && last().style === "painted", `a new pattern, and nothing else (${last().pattern})`);
+    byId("randomize").click();
+    await wait(30);
+    const { pattern } = last().style;
+    check("E-6 randomize", Number.isInteger(pattern) && pattern >= 1 && same(last(), { ...base, style: { finish: "painted", pattern } }), `a new pattern, and nothing else (${pattern})`);
+    await set({ ...base, style: { pattern: 17 } });
+    check("E-6 randomize", !editor.sent.length, "a saved pattern is always kept, 17 too");
 
     // Fasteners
-    await set({ ...written, fasteners: { ...written.fasteners, spacing: "8E" } });
-    check("E-7 fasteners", form("fasteners").data.fastener_spacing === "8", "8E shows as 1/8");
-    await edit("fasteners", { fastener_spacing: "16" });
-    check("E-7 fasteners", last().fasteners.spacing === "16E", `a new spacing keeps the E (${last().fasteners.spacing})`);
-    await edit("fasteners", { fastener_color: "amber" });
-    check("E-7 fasteners", last().fasteners.color === "amber", "the color is saved in the group");
+    await set({ ...base, fasteners: { spacing: "8E" } });
+    check("E-7 fasteners", byId("fasteners").data.spacing === "8", "8E shows as 1/8");
+    await edit("fasteners", { spacing: "16" });
+    check("E-7 fasteners", same(last().fasteners, { spacing: "16E" }), `a new spacing keeps the E (${last().fasteners.spacing})`);
+    await edit("fasteners", { color: "amber" });
+    check("E-7 fasteners", same(last().fasteners, { spacing: "16E", color: "amber" }), "the color is saved in the group");
     const picture = (value) => editor.shadowRoot.querySelector(`#fastenerChoices [data-value="${value}"]`);
     picture("none").click();
     await wait(30);
-    check("E-8 pictures", same(last().fasteners, { type: "none" }) && !fields(form("fasteners").schema).length, "None keeps only the type, and has no fields");
+    check("E-8 pictures", same(last().fasteners, { type: "none" }) && !byId("fasteners"), "None keeps only the type, and has no fields");
     picture("hex").click();
     await wait(30);
-    check("E-8 pictures", same(last().fasteners, { type: "hex", color: "match", spacing: 4 }), "another kind starts with the defaults");
+    check("E-8 pictures", same(last().fasteners, { type: "hex" }), "another kind starts with the defaults");
     check("E-8 pictures", picture("hex").getAttribute("aria-checked") === "true" && picture("hex").tabIndex === 0 && picture("rivets").tabIndex === -1 && picture("hex").getAttribute("aria-label") === "Hex", "they are radio buttons with names");
     picture("hex").focus();
     picture("hex").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
     await wait(30);
     check("E-8 pictures", last().fasteners.type === "socket" && editor.shadowRoot.activeElement === picture("socket"), "an arrow key chooses the next one, and moves there");
+    await edit("features", { style: "console" });
+    check("E-3 fields", same(last(), { ...base, fasteners: { type: "socket" }, features_options: { style: "console" } }), "the features style is saved in its group");
 
     // Refused, not repaired: Home Assistant then shows the error with the code editor
     const good = last();
-    for (const [bad, expected] of [[{ fasteners: "rivets" }, "group"], [{ style: "nope" }, "Unknown style"], [{ fastener_color: "red" }, "fastener_color"], [{ style: "none", head_color: "match" }, "head_color"]]) {
-      sent.length = 0;
+    for (const [bad, expected] of [[{ fasteners: "rivets" }, "group"], [{ style: { finish: "nope" } }, "Unknown style.finish"], [{ fastener_color: "red" }, "fastener_color"], [{ surprise: 1 }, "surprise"]]) {
+      editor.sent.length = 0;
       let message = "";
       try { editor.setConfig({ ...good, ...bad }); } catch (err) { message = err.message; }
-      check("E-9 refused", message.includes(expected) && !sent.length, `${JSON.stringify(bad)}: ${message || "accepted"}`);
+      check("E-9 refused", message.includes(expected) && !editor.sent.length, `${JSON.stringify(bad)}: ${message || "accepted"}`);
     }
     // The tile card's editor loads after a new editor opens: it says so itself
-    const fresh = await open({ ...good, fastener_color: "red" });
-    const alert = fresh.editor.shadowRoot.querySelector("ha-alert");
-    check("E-9 refused", alert?.getAttribute("alert-type") === "error" && alert.textContent.includes("fastener_color"), `the tile card's refusal is shown (${alert?.textContent})`);
-    check("E-9 refused", fresh.sent.every((c) => c.fastener_color === "red"), "and the unknown option is left for the person to remove");
+    const fresh = await open({ ...good, surprise: 1 });
+    const alert = fresh.shadowRoot.querySelector("ha-alert");
+    check("E-9 refused", alert?.getAttribute("alert-type") === "error" && alert.textContent.includes("surprise"), `the tile card's refusal is shown (${alert?.textContent})`);
+    check("E-9 refused", !fresh.sent.length, "and the unknown option is left for the person to remove");
+
+    // O-3 (temporary, see src/card/convert.ts): opening the editor moves v1.0.0's options, for Save
+    const old = await open({ ...base, style: "army_green", head_color: "match", pattern: 17, features_style: "console", fasteners: { type: "rivets", color: "match", spacing: 4 } });
+    check("O-3 editor", old.sent.length === 1 && same(old.sent[0], { ...base, style: { finish: "army_green", pattern: 17 }, features_options: { style: "console" } }), `once, for Save (${JSON.stringify(old.sent)})`);
   });
 </script>
