@@ -33,6 +33,14 @@
     addCard("no pressed key when off", inConsole("polished"), { ...size, hass: makeHass({}, "off"), pressed: [] });
     await checkLooks();
 
+    // Reduced motion: the rule for it, turned off and then on for every person
+    const key = deep(card, "ha-favorite-color-button")[0].shadowRoot;
+    const rule = key.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules]).find((r) => r.media?.mediaText.includes("prefers-reduced-motion"));
+    const asked = rule?.media.mediaText;
+    const moves = (media) => { rule.media.mediaText = media; return getComputedStyle(key.querySelector("button")).transitionDuration.split(", ").some((time) => parseFloat(time) > 0); };
+    check("P-9 reduced motion", asked === "(prefers-reduced-motion: reduce)" && moves("not all") && !moves("all"), `the keys move, and not with ${asked}`);
+    if (rule) rule.media.mediaText = asked;
+
     // The pressed key follows the light
     card.hass = makeHass({ rgb_color: [255, 34, 34] });
     await wait(300);
