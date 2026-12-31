@@ -1,5 +1,5 @@
 # Checks every push and pull request: typecheck, unit tests, the build, the
-# browser tests, and the pictures of every style, which must match v1.0.0's
+# browser tests, and the pictures of every finish, which must match v1.0.0's
 # pixel for pixel. HACS validation needs a release with the built card
 # attached, so it runs in release.yml
 name: CI

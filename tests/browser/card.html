@@ -28,7 +28,7 @@
     const stub = (states, entities) => Card.getStubConfig({ states: Object.fromEntries(states.map((id) => [id, { entity_id: id, state: "on", attributes: {} }])), entities });
     check("C-6 new card", stub(["light.a", "light.b"], { "light.a": { platform: "hue" }, "light.b": { platform: "lampster" } }).entity === "light.b", "a new card starts with The Lampster");
     check("C-6 new card", stub(["switch.x", "light.a"], {}).entity === "light.a" && stub([], {}).entity === "", "or else the first light, or none");
-    check("C-6 new card", same(Card.getStubConfig(hass), { entity: "light.the_lampster", features: features("light-brightness"), style: "polished", head_color: "match", features_style: "match", fasteners: { type: "rivets", color: "match", spacing: 4 } }), "with brightness, and every default written out");
+    check("C-6 new card", same(Card.getStubConfig(hass), { entity: "light.the_lampster", features: features("light-brightness") }), "with brightness, and no default written out");
 
     const card = addCard("own options", { style: "rusted", paint_color: "teal", head_color: "match", pattern: 5, features_style: "flat", fasteners: { type: "hex" }, icon: "mdi:lamp", color: "red", tap_action: { action: "none" } });
     await wait(400);
@@ -64,15 +64,34 @@
     const missing = addCard("no such light", { entity: "light.gone" }, { hass });
     check("C-1 missing", !!tileOf(missing) || await until(() => tileOf(missing)), "a light Home Assistant does not have is left to the tile card");
 
-    // Options the card refuses
-    for (const [bad, expected] of [[{ entity: undefined }, "Specify an entity"], [{ style: "nope" }, "Unknown style: nope"],
-      [{ style: "none", head_color: "match" }, "head_color cannot be match"], [{ features_style: "channel" }, "features_style must be one of match, flat, console"],
-      [{ fasteners: "rivets" }, "fasteners must be a group"], [{ fasteners: { type: "nails" } }, "fasteners type must be one of rivets, phillips, hex, socket, none"],
-      [{ fasteners: { spacing: 3 } }, "fasteners spacing must be one of 0, 2, 4, 8, 16, 32, 64"]]) {
-      let message = "";
-      try { document.createElement("lampster-card").setConfig({ ...config, ...bad }); } catch (err) { message = err.message; }
-      check("C-7 errors", message.includes(expected), `${JSON.stringify(bad)}: ${message || "accepted"}`);
-    }
+    // Options the card refuses, with what they can be (the unit tests have them all; only a page can read a CSS color)
+    const refusal = (bad) => {
+      try { document.createElement("lampster-card").setConfig({ ...config, ...bad }); } catch (err) { return err.message; }
+      return "";
+    };
+    for (const [bad, expected] of [[{ entity: undefined }, "Choose The Lampster's light"], [{ style: { finish: "nope" } }, "Unknown style.finish: nope. Use none, polished"],
+      [{ style: { head_color: "goldnrod" } }, "Unknown style.head_color: goldnrod. Use match, a theme color"], [{ style: { paint_color: "match" } }, "Unknown style.paint_color: match. Use a theme color"],
+      [{ fasteners: { color: "#12" } }, "Unknown fasteners.color: #12. Use match"], [{ features_options: { style: "channel" } }, "Use match, flat or console"]])
+      check("C-7 errors", refusal(bad).includes(expected), `${JSON.stringify(bad)}: ${refusal(bad) || "accepted"}`);
+    for (const color of ["match", "light-grey", "goldenrod", "#000001", "rgb(200, 30, 90)"]) check("C-7 colors", !refusal({ style: { head_color: color } }), `${color} is a color (${refusal({ style: { head_color: color } }) || "accepted"})`);
+
+    // O-1, O-4, O-5 (temporary, see src/card/convert.ts): a card saved by v1.0.0
+    const saved = { style: "army_green", head_color: "match", pattern: 42, features_style: "flat", fasteners: { type: "hex", color: "goldnrod", spacing: 8 }, features: features("light-brightness") };
+    const old = place("as v1.0.0 saved it", document.createElement("lampster-card"), { width: 400, height: 112 });
+    old.setConfig({ ...config, ...saved });
+    old.hass = makeHass();
+    const now = addCard("as it is saved now", { ...saved, fasteners: { type: "hex", spacing: 8 } });
+    await wait(400);
+    const drawn = (el) => drawingOf(el) + el.shadowRoot.getElementById("fasteners").innerHTML.replace(/lc\d+/g, "lc") + headOf(el);
+    check("O-1 old options", drawn(old) === drawn(now) && same(tileOf(old).config, tileOf(now).config), "a card with v1.0.0's options is drawn as with today's");
+    check("O-5 unreadable", drawn(old).includes("#5f8f57"), "a color v1.0.0 could not read is still the finish's");
+    const note = (el) => el.shadowRoot.querySelector("ha-alert");
+    check("O-4 note", !note(old) && !note(now), "no note on the dashboard");
+    for (const el of [old, now]) el.preview = true;
+    await wait(50);
+    check("O-4 note", note(old)?.getAttribute("alert-type") === "info" && /select Save/.test(textOf(note(old))) && !note(now), "while the dashboard is edited, only the old card says how to save it");
+    const under = note(old).getBoundingClientRect(), drawnAt = old.shadowRoot.querySelector(".frame").getBoundingClientRect();
+    check("O-4 note", drawnAt.top >= under.bottom && drawnAt.height > 0 && drawnAt.bottom <= old.getBoundingClientRect().bottom + 1, `above the card, which keeps within its place (${drawnAt.height} px)`);
   });
   const near2 = (x, W) => x < W && x > W - 12;
 </script>

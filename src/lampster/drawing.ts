@@ -105,33 +105,33 @@ export function splatter(colors: string[], W: number, H: number, seed: number): 
  * the gloss, the head's housing color, the matching fastener color, and
  * whether its text should be dark ("light" style) or light ("dark" style).
  */
-export function drawStyle(config: { style: string; pattern?: number }, paint: string, p: string, W: number, H: number): Look {
-  const { style } = config;
+export function drawStyle(config: { finish: string; pattern?: number }, paint: string, p: string, W: number, H: number): Look {
+  const { finish } = config;
   const seed = config.pattern ?? DEFAULT_PATTERN;
   const rect = (attrs: string) => `<rect width="100%" height="100%" ${attrs}/>`;
   const tone = (color: string) => (luma(color) > 0.6 ? "light" : "dark");
-  if (style === "none") {
+  if (finish === "none") {
     // The theme's own tile card: only the head and the fasteners are drawn
     return { bg: "none", svg: "", housing: paint, metal: paint, tone: null, theme: true };
   }
-  if (style === "polished") {
+  if (finish === "polished") {
     return {
       bg: polishedBackground(config.pattern),
       svg: rect(`filter="url(#${p}mottle)"`) + rect(`filter="url(#${p}mottleDark)"`),
       housing: "#b4b9be", metal: "#c3c8cc", tone: "light",
     };
   }
-  if (style === "brushed") {
+  if (finish === "brushed") {
     return {
       bg: `${POLISH}, radial-gradient(120% 140% at 30% 0%, #c9cdd1 0%, #b3b8bd 50%, #9da3a9 100%)`,
       svg: rect(`filter="url(#${p}matte)"`) + rect(`filter="url(#${p}matteDark)"`),
       housing: "#aeb3b8", metal: "#b8bdc2", tone: "light",
     };
   }
-  if (style === "painted") {
+  if (finish === "painted") {
     return { bg: `${sheen(config.pattern, POLISH, 0.5)}, linear-gradient(180deg, ${shade(paint, 1.3)}, ${paint} 55%, ${shade(paint, 0.72)})`, svg: "", housing: paint, metal: paint, tone: tone(paint) };
   }
-  if (style === "rusted") {
+  if (finish === "rusted") {
     // Gray metal with heavy rust in patches and a lighter, speckled stain
     // around them; the pattern number moves the patches
     const mask = (id: string, matrix: string) =>
@@ -150,7 +150,7 @@ export function drawStyle(config: { style: string; pattern?: number }, paint: st
       housing: "#b3aaa2", metal: "#b0a294", tone: "light",
     };
   }
-  const [group, c] = style.split("_");
+  const [group, c] = finish.split("_");
   if (group === "color") {  // glossy solid paint
     const color = COLOR[c];
     return { bg: `${sheen(config.pattern, GLOSS, 0.24)}, linear-gradient(180deg, ${shade(color, 1.25)}, ${color} 50%, ${shade(color, 0.65)})`, svg: "", housing: color, metal: color, tone: tone(color) };

@@ -40,11 +40,10 @@
     check("P-6 follows", same(pressed, ["#ff2222"]), `another color of the light presses its key (${pressed})`);
 
     // From Console to Match, and back, on the same card
-    const kept = { type: "custom:lampster-card", entity: "light.the_lampster", ...large };
-    card.setConfig({ ...kept, features_style: "match" });
+    card.setConfig(grouped({ ...large, features_style: "match" }));
     await wait(300);
     check("P-1 changed", !deep(card, ".channel").length && !deep(card, "[lampster-key], [lampster-slide], [lampster-channel], [lampster-loupe]").length, "Match takes the console look off");
-    card.setConfig({ ...kept, features_style: "console" });
+    card.setConfig(grouped({ ...large, features_style: "console" }));
     await wait(300);
     check("P-3 changed", deep(card, ".channel").length === 9, "Console puts it back");
   });

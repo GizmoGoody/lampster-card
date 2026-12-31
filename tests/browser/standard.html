@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Lampster card: the standard checks</title>
+<style>
+  body { margin: 0; padding: 16px; background: #111; color: #ddd; font: 13px Roboto, "Segoe UI", sans-serif; }
+  pre { white-space: pre-wrap; }
+</style>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/stand-ins.js"></script>
+<script src="lampster.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/load.js" data-card="lampster-card"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/checks.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/standard.js"></script>
+<div id="cards"></div>
+<pre id="report" data-result="running">running</pre>
+<script>
+  // The checks every GizmoGoody card takes (custom-card-standard.md)
+  const LATER = "comes with the views";
+  runChecks(async () => {
+    await standardChecks({
+      product: "The Lampster", device: "Lamp", domain: "lampster", hass: makeHass(),
+      config: { entity: LAMP, features: features("light-brightness", "toggle") },
+      options: { style: ["finish", "paint_color", "head_color", "pattern"], fasteners: ["type", "color", "spacing"], features_options: ["style"] },
+      skip: { "STD-5": LATER, "STD-8": LATER, "STD-11": LATER, "STD-12": "the card has no keys of its own" },
+    });
+  });
+</script>

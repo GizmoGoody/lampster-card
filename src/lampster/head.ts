@@ -1,5 +1,5 @@
 // The Lampster's head, shown in place of the tile card's icon
-import type { HassEntity } from "../ha";
+import type { HassEntity } from "@gizmogoody/card-package";
 import { hex, shade } from "./colors";
 
 // The Lampster icon (the integration's icon): housing outline, top ridge,

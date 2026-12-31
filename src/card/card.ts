@@ -3,7 +3,7 @@
  *
  * The card wraps Home Assistant's own tile card, so the layout, actions,
  * features and more-info dialog are exactly the tile card's. It only adds:
- * - a style (finish) drawn behind the tile card, with a raised edge,
+ * - a finish drawn behind the tile card, with a raised edge,
  * - fasteners drawn on top of it, around the card's edge,
  * - the features (such as the brightness slider) on the style, on a flat
  *   patch of it, or in a console: channels pressed into the panel, and
@@ -11,18 +11,15 @@
  *   through the tile card's own "show entity picture" option. The light's
  *   color fills the lens. The picture is built in memory; no files are written.
  *
- * Every tile card option works the same way here. The card's own options:
- *   style, paint_color, head_color, pattern, features_style, and
- *   fasteners: { type, color, spacing }
- *
- * Style "none" keeps the tile card's own look from the theme and adds only
- * the head (in head_color) and the fasteners.
+ * Every tile card option works the same way here. The card's own options
+ * are in groups (see options.ts). Finish "none" keeps the tile card's own
+ * look from the theme and adds only the head and the fasteners.
  */
 import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { styleMap } from "lit/directives/style-map.js";
-import { EDITOR_TYPE } from "../const";
-import type { Config, HassEntity, HomeAssistant, TileCard } from "../ha";
+import { DOMAIN, EDITOR_TYPE } from "../const";
+import type { Config, HassEntity, HomeAssistant, TileCard } from "@gizmogoody/card-package";
 import { resolveColor, rgbOf } from "../lampster/colors";
 import { drawStyle, GLOSS, textureFilters, type Look } from "../lampster/drawing";
 import { fastenerPositions, fastenerSymbols, parseSpacing } from "../lampster/fasteners";
@@ -31,7 +28,8 @@ import {
   bezelOf, controlRadius, drawnRadius, findDeep, isTemperature, layoutSignature, styleControl, styleSlider,
   type Area, type Box, type Controls,
 } from "./controls";
-import { explicit, MATCH, tileConfig, validate, type Settings } from "./options";
+import { cardNotice, convert, convertStyles } from "./convert";
+import { checkConfig, MATCH, settings, tileConfig, type Settings } from "./options";
 import { cardStyles } from "./styles";
 
 /** What the card draws around the tile card, for its size and its controls' places. */
@@ -47,11 +45,14 @@ interface Drawing {
 let instances = 0;
 
 export class LampsterCard extends LitElement {
-  static override styles = cardStyles;
+  static override styles = [cardStyles, convertStyles];
 
   // Keeps the ids inside the drawings unique on the page
   private _prefix = `lc${instances++}`;
-  private _config?: Settings;
+  private _config?: Config;
+  private _settings?: Settings;
+  // Options as v1.0.0 saved them, converted (see convert.ts)
+  private _converted = false;
   private _hass?: HomeAssistant;
   private _preview?: boolean;
   private _layout?: string;
@@ -86,12 +87,16 @@ export class LampsterCard extends LitElement {
 
   static getStubConfig(hass: HomeAssistant): Config {
     const entities = Object.keys(hass.states).filter((id) => id.startsWith("light."));
-    const entity = entities.find((id) => hass.entities?.[id]?.platform === "lampster") ?? entities[0] ?? "";
-    return explicit({ entity, features: [{ type: "light-brightness" }] });
+    const entity = entities.find((id) => hass.entities?.[id]?.platform === DOMAIN) ?? entities[0] ?? "";
+    return { entity, features: [{ type: "light-brightness" }] };
   }
 
-  setConfig(config: Config): void {
-    this._config = validate(config);
+  setConfig(saved: Config): void {
+    const config = convert(saved);
+    checkConfig(config);
+    this._converted = config !== saved;
+    this._config = config;
+    this._settings = settings(config);
     const tile = tileConfig(config);
     if (this._tile) {
       this._tile.setConfig(tile);
@@ -101,7 +106,7 @@ export class LampsterCard extends LitElement {
     } else {
       // The tile card is loaded on demand; the card helpers load it
       window.loadCardHelpers?.().then(async (helpers) => {
-        helpers.createCardElement({ type: "tile", entity: tile.entity });
+        helpers.createCardElement({ type: "tile", entity: config.entity });
         await customElements.whenDefined("hui-tile-card");
         if (!this._tile) this._createTile(tileConfig(this._config!));
       });
@@ -142,6 +147,7 @@ export class LampsterCard extends LitElement {
   set preview(value: boolean) {
     this._preview = value;
     if (this._tile) this._tile.preview = value;
+    this.requestUpdate();
   }
 
   set layout(value: string) {
@@ -150,7 +156,8 @@ export class LampsterCard extends LitElement {
   }
 
   getCardSize(): number | Promise<number> {
-    if (this._tile?.getCardSize) return this._tile.getCardSize();
+    const tile = this._tile as (TileCard & { getCardSize?(): number | Promise<number> }) | undefined;
+    if (tile?.getCardSize) return tile.getCardSize();
     const features = this._config?.features?.length ?? 0;
     return 1 + (this._config?.vertical ? 1 : 0) + features;
   }
@@ -164,7 +171,9 @@ export class LampsterCard extends LitElement {
 
   protected override render(): TemplateResult {
     const d = this._drawing;
-    return html`
+    const notice = cardNotice(!!this._preview && this._converted);
+    this.toggleAttribute("noted", notice !== nothing);
+    return html`${notice}
       <div class=${classMap({ frame: true, styled: d.styled })}>
         <div class="clip" id="under">
           <div class="layer" id="bg" style=${styleMap({ background: d.bg })}></div>
@@ -255,7 +264,7 @@ export class LampsterCard extends LitElement {
   /** Console: the color favorite matching the light's current color stays pressed. */
   private _markPressed(): void {
     if (!this._swatches.length) return;
-    const stateObj = this._hass?.states[this._config?.entity];
+    const stateObj = this._hass?.states[this._config?.entity ?? ""];
     const current = stateObj?.state === "on" ? stateObj.attributes.rgb_color : null;
     for (const swatch of this._swatches) {
       const inner = swatch.shadowRoot?.querySelector("button");
@@ -370,13 +379,14 @@ export class LampsterCard extends LitElement {
 
   private _draw(): void {
     const frame = this._frame;
-    if (!this._config || !frame) return;
+    const settings = this._settings;
+    if (!settings || !frame) return;
     const W = frame.clientWidth, H = frame.clientHeight;
     if (!W || !H) return;
     const p = this._prefix;
-    const { style, head_color: headColor, features_style: chosen } = this._config;
-    const paint = style === "none" ? resolveColor(headColor, this, "#bdbdbd") : resolveColor(this._config.paint_color, this, "#1f6f78");
-    const look = drawStyle(this._config, paint, p, W, H);
+    const { finish, head_color: headColor, features_style: chosen, pattern } = settings;
+    const paint = finish === "none" ? resolveColor(headColor, this, "#bdbdbd") : resolveColor(settings.paint_color, this, "#1f6f78");
+    const look = drawStyle(settings, paint, p, W, H);
     const controls = this._controls(frame);
     this._settle(layoutSignature(controls));
 
@@ -396,7 +406,7 @@ export class LampsterCard extends LitElement {
     this._drawing = {
       styled: !look.theme,
       bg: look.bg,
-      texture: `<defs>${textureFilters(p, this._config.pattern)}</defs>${texture}`,
+      texture: `<defs>${textureFilters(p, pattern)}</defs>${texture}`,
       gloss: look.gloss ? GLOSS : "none",
       channels: inConsole ? areas : [],
       fasteners: this._fasteners(look, frame, inConsole),
@@ -404,7 +414,7 @@ export class LampsterCard extends LitElement {
     this.requestUpdate();
 
     // The head's housing follows the style, unless it has a color of its own
-    const housing = headColor === MATCH[0] ? look.housing : resolveColor(headColor, this, look.housing);
+    const housing = headColor === MATCH ? look.housing : resolveColor(headColor, this, look.housing);
     if (this._housing !== housing) {
       this._housing = housing;
       if (this._hass && this._tile) this._tile.hass = this._innerHass(this._hass);
@@ -449,7 +459,7 @@ export class LampsterCard extends LitElement {
 
   /** The fasteners, smaller on a single-row card; none is ever left out. */
   private _fasteners(look: Look, frame: HTMLElement, inConsole: boolean): string {
-    const { type, color: chosen, spacing } = this._config!.fasteners;
+    const { type, color: chosen, spacing } = this._settings!.fasteners;
     if (type === "none") return "";
     const p = this._prefix;
     const W = frame.clientWidth, H = frame.clientHeight;

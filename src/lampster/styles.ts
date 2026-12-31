@@ -1,11 +1,11 @@
-// The styles (finishes), grouped like the collections in The Lampster's shop
+// The finishes, grouped like the collections in The Lampster's shop
 
 export type Choice<T = string> = [value: T, label: string];
 
 interface Collection {
   id: string;
   name: string;
-  styles: Choice[];
+  finishes: Choice[];
 }
 
 export const ARMY: Record<string, string> = { black: "#2b2b2b", blue: "#2563c9", gold: "#c9a743", green: "#5f8f57", red: "#cf2e1f", white: "#ecebe6" };
@@ -17,21 +17,21 @@ export const SPLATTER: Record<string, string[]> = {
 };
 const cap = (s: string): string => s[0].toUpperCase() + s.slice(1);
 
-// Styles, grouped like the collections in The Lampster's shop
+// Finishes, grouped like the collections in The Lampster's shop
 export const COLLECTIONS: Collection[] = [
-  { id: "none", name: "None", styles: [["none", "None"]] },
-  { id: "metal", name: "Metal", styles: [
-    ["polished", "Polished Aluminum"], ["brushed", "Brushed Aluminum"],
-    ["rusted", "Rusted Steel"], ["painted", "Painted"],
+  { id: "none", name: "None (theme)", finishes: [["none", "None (theme)"]] },
+  { id: "metal", name: "Metal", finishes: [
+    ["polished", "Polished aluminum"], ["brushed", "Brushed aluminum"],
+    ["rusted", "Rusted steel"], ["painted", "Painted"],
   ] },
-  { id: "army", name: "Lampster Army", styles: Object.keys(ARMY).map((c): Choice => [`army_${c}`, `Army ${cap(c)}`]) },
-  { id: "artsy", name: "Lampster Artsy", styles: Object.keys(ARTSY).map((c): Choice => [`artsy_${c}`, `Artsy ${cap(c)}`]) },
-  { id: "color", name: "Lampster Color", styles: Object.keys(COLOR).map((c): Choice => [`color_${c}`, `Color ${cap(c)}`]) },
+  { id: "army", name: "Lampster Army", finishes: Object.keys(ARMY).map((c): Choice => [`army_${c}`, `Army ${cap(c)}`]) },
+  { id: "artsy", name: "Lampster Artsy", finishes: Object.keys(ARTSY).map((c): Choice => [`artsy_${c}`, `Artsy ${cap(c)}`]) },
+  { id: "color", name: "Lampster Color", finishes: Object.keys(COLOR).map((c): Choice => [`color_${c}`, `Color ${cap(c)}`]) },
 ];
-export const STYLES: Record<string, string> = Object.fromEntries(COLLECTIONS.flatMap((c) => c.styles));
-export const collectionOf = (style: string): string => COLLECTIONS.find((c) => c.styles.some(([id]) => id === style))!.id;
-// What the Randomize button redraws for a style, if anything
-export const RANDOMIZED = (style: string): string | null =>
-  style === "polished" ? "polish" : style === "rusted" ? "rust"
-    : style.startsWith("army_") ? "wear" : style.startsWith("artsy_") ? "splatter"
-      : style === "painted" || style.startsWith("color_") ? "sheen" : null;
+export const FINISHES: Choice[] = COLLECTIONS.flatMap((c) => c.finishes);
+export const collectionOf = (finish: string): string => COLLECTIONS.find((c) => c.finishes.some(([id]) => id === finish))!.id;
+// What the Randomize button redraws for a finish, if anything
+export const RANDOMIZED = (finish: string): string | null =>
+  finish === "polished" ? "polish" : finish === "rusted" ? "rust"
+    : finish.startsWith("army_") ? "wear" : finish.startsWith("artsy_") ? "splatter"
+      : finish === "painted" || finish.startsWith("color_") ? "sheen" : null;
