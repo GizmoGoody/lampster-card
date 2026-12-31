@@ -88,9 +88,11 @@
   test("V-8 compact switches: named as Home Assistant names the features, and kept by its editor", async () => {
     const { editor, saved, tile, section, form } = await editorFor({ entity: lamp, features: feature("light-brightness", "light-color-favorites") });
     await section("Views");
-    const labels = await until(() => { const found = deep(editor, "#compact ha-selector-boolean").length === 2 && editor.shadowRoot.getElementById("compact").schema.map((s) => s.label); return found; }, "two switches");
+    const switches = await form("compact");
+    await until(() => deep(switches, "ha-selector-boolean").length === 2, "two switches");
+    const labels = switches.schema.map((s) => s.label);
     expect(labels.every((label) => /^[A-Z]/.test(label)), `the features' names (${labels.join(", ")})`);
-    setForm(await form("compact"), { 1: true });
+    setForm(switches, { 1: true });
     await until(() => saved.at(-1)?.features[1].views?.compact === true, "the switch to be saved");
     setForm(formOf(tile), { color: "red" });
     await until(() => saved.at(-1).color === "red", "a tile option to be saved");
