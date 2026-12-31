@@ -29,14 +29,14 @@
 
     // Defaults
     check("E-1 defaults", !editor.sent.length, "opening a card without defaults changes nothing");
-    const written = { ...base, style: { finish: "polished", head_color: "match" }, features_options: { style: "match" }, fasteners: { type: "rivets", color: "match", spacing: 4 } };
+    const written = { ...base, style: { finish: "polished", head_color: "match" }, features_options: { style: "console" }, fasteners: { type: "rivets", color: "match", spacing: 4 }, features_position: "inline" };
     await set(written);
     check("E-1 defaults", same(last(), base), `options at their defaults are left out (${JSON.stringify(last())})`);
 
     // The tile card's own editor
     const tile = tileEditorOf(editor);
     check("E-2 tile options", !!tile.field("color") && !!tile.field("hide_state") && !!tile.field("name"), "the other tile options stay");
-    check("E-2 tile options", same(Object.keys(tile.config).filter((key) => !key.startsWith("card_")).sort(), ["entity", "features", "show_entity_picture", "type"]), `it gets only tile options, and the interactions' menus (${Object.keys(tile.config).join(", ")})`);
+    check("E-2 tile options", same(Object.keys(tile.config).filter((key) => !key.startsWith("card_")).sort(), ["entity", "features", "features_position", "show_entity_picture", "type"]), `it gets only tile options, and the interactions' menus (${Object.keys(tile.config).join(", ")})`);
     let outside = 0;
     editor.addEventListener("config-changed", (ev) => { if (ev.detail.config.type === "tile") outside++; });
     await set({ ...base, style: { finish: "rusted" } });
@@ -163,8 +163,14 @@
     picture("hex").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
     await wait(30);
     check("E-8 pictures", last().fasteners.type === "socket" && editor.shadowRoot.activeElement === picture("socket"), "an arrow key chooses the next one, and moves there");
-    await edit("features", { style: "console" });
-    check("E-3 fields", same(last(), { ...base, fasteners: { type: "socket" }, features_options: { style: "console" } }), "the features style is saved in its group");
+    await edit("features", { style: "flat" });
+    check("E-3 fields", same(last(), { ...base, fasteners: { type: "socket" }, features_options: { style: "flat" } }), "the features style is saved in its group");
+    tile.change({ features_position: "bottom" });
+    await wait(30);
+    check("E-1 defaults", last().features_position === "bottom", "features below the name are not the default, and are saved");
+    tile.change({ features_position: "inline" });
+    await wait(30);
+    check("E-1 defaults", !("features_position" in last()), "features beside the name are, and are not");
 
     // Refused, not repaired: Home Assistant then shows the error with the code editor
     const good = last();
@@ -182,6 +188,8 @@
 
     // O-3 (temporary, see src/card/convert.ts): opening the editor moves v1.0.0's options, for Save
     const old = await open({ ...base, style: "army_green", head_color: "match", pattern: 17, features_style: "console", fasteners: { type: "rivets", color: "match", spacing: 4 } });
-    check("O-3 editor", old.sent.length === 1 && same(old.sent[0], { ...base, style: { finish: "army_green", pattern: 17 }, features_options: { style: "console" } }), `once, for Save (${JSON.stringify(old.sent)})`);
+    check("O-3 editor", old.sent.length === 1 && same(old.sent[0], { ...base, style: { finish: "army_green", pattern: 17 } }), `once, for Save (${JSON.stringify(old.sent)})`);
+    const match = await open({ ...base, style: "army_green", head_color: "match", features_style: "match" });
+    check("O-3 editor", same(match.sent.at(-1).features_options, { style: "match" }), "a saved Match style is kept: it is not the default any more");
   });
 </script>

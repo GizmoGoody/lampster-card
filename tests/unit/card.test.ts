@@ -56,11 +56,11 @@ describe("C-1, C-7, E-1, E-5 options", () => {
   };
   it.each(finishes)("%s: is saved without defaults, and saving it again changes nothing", (finish) => {
     const defaults = { finish, paint_color: "teal", head_color: finish === "none" ? "light-grey" : "match" };
-    const saved = minimal({ entity, style: defaults, features_options: { style: "match" }, fasteners: { type: "rivets", color: "match", spacing: 4 }, vertical: false, features_position: "bottom" });
+    const saved = minimal({ entity, style: defaults, features_options: { style: "console" }, fasteners: { type: "rivets", color: "match", spacing: 4 }, vertical: false, features_position: "inline" });
     expect(saved).toEqual({ entity, ...(finish === "polished" ? {} : { style: { finish } }) });
     expect(error(saved)).toBe("");
     expect(minimal(saved)).toEqual(saved);
-    expect(settings(saved)).toEqual({ ...defaults, features_style: "match", fasteners: { type: "rivets", color: "match", spacing: 4 } });
+    expect(settings(saved)).toEqual({ ...defaults, features_style: "console", fasteners: { type: "rivets", color: "match", spacing: 4 } });
   });
   it.each(finishes)("%s: is saved without options that do nothing on it", (finish) => {
     const style = { finish, paint_color: "red", head_color: "amber", pattern: 17 };
@@ -72,7 +72,13 @@ describe("C-1, C-7, E-1, E-5 options", () => {
     expect(saved.fasteners).toEqual({ type: "none" });
   });
   it("keeps the card's own options from the tile card", () => {
-    expect(tileConfig({ entity, style: { finish: "painted", pattern: 5 }, fasteners: { type: "hex" }, features_options: { style: "flat" }, name: "Desk" })).toEqual({ type: "tile", entity, name: "Desk", show_entity_picture: true });
+    expect(tileConfig({ entity, style: { finish: "painted", pattern: 5 }, fasteners: { type: "hex" }, features_options: { style: "flat" }, name: "Desk" })).toEqual({ type: "tile", entity, name: "Desk", features_position: "inline", show_entity_picture: true });
+  });
+  it("puts the features beside the name, unless the card says otherwise, and keeps that", () => {
+    expect(tileConfig({ entity }).features_position).toBe("inline");
+    const below = { entity, features_position: "bottom" };
+    expect(tileConfig(below).features_position).toBe("bottom");
+    expect(minimal(below)).toEqual(below);
   });
   it("reads a pattern as a whole number above 0, or as 17", () => {
     expect([4.6, -9, 0].map((pattern) => settings({ entity, style: { pattern } }).pattern)).toEqual([5, 9, 17]);
@@ -173,6 +179,8 @@ describe("O-1 to O-3 options as v1.0.0 saved them", () => {
       fasteners: { type: "rivets", color: "match", spacing: 4 },
     });
     expect(convert(now)).toBe(now);
+    // Match was the default then, and is not now: it is kept
+    expect(minimal(now).features_options).toEqual(finish === "none" ? undefined : { style: "match" });
   });
   it.each(finishes)("%s: with options of its own", (finish) => {
     const own = {
@@ -184,7 +192,6 @@ describe("O-1 to O-3 options as v1.0.0 saved them", () => {
     expect(minimal(now)).toEqual({
       type: "custom:lampster-card", entity, features: [{ type: "light-brightness" }], name: "Desk",
       style: { ...(finish === "polished" ? {} : { finish }), head_color: "#7a1f5c", ...(finish === "painted" ? { paint_color: "red" } : {}), ...(RANDOMIZED(finish) ? { pattern: 17 } : {}) },
-      ...(finish === "none" ? {} : { features_options: { style: "console" } }),
       fasteners: { type: "hex", color: "amber", spacing: "8E" },
     });
   });

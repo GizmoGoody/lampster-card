@@ -50,7 +50,7 @@ const near = (a, b, by = 1) => Math.abs(a - b) < by;
 
 function checkLook({ title, config, card, expected }) {
   const root = card.shadowRoot, frame = root.querySelector(".frame"), tile = tileOf(card);
-  const none = config.style === "none", style = none ? "match" : config.features_style ?? "match";
+  const none = config.style === "none", style = none ? "match" : config.features_style ?? "console";
 
   check(`C-1 ${title}`, !!tile, "the tile card is inside the card");
   check(`C-2 ${title}`, [card, frame, tile].every((el) => getComputedStyle(el).overflow === "visible"), "nothing clips the tile card");
