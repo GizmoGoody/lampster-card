@@ -3,8 +3,8 @@
  *
  * The card wraps Home Assistant's own tile card, so the layout, actions,
  * features and more-info dialog are exactly the tile card's. It only adds:
- * - a finish drawn behind the tile card, with a raised edge, and a plain area
- *   in its color behind the title and state where it has a pattern,
+ * - a finish drawn behind the tile card, with a raised edge; its pattern
+ *   is left out right behind the title and state,
  * - fasteners drawn on top of it, around the card's edge,
  * - the features (such as the brightness slider) on the style, on a flat
  *   patch of it, or in a console: channels pressed into the panel, and
@@ -42,7 +42,7 @@ import {
   cardLoadOf, checkConfig, compactNote, connectionBadgeOf, fullWidth, innerTileConfig, INTERACTIONS, MATCH, PREVIEW_VIEW, settings, viewChanges, type Settings,
 } from "./options";
 import { cardStyles } from "./styles";
-import { plainArea, textBox } from "./title";
+import { textLines } from "./title";
 
 /** What the card draws around the tile card, for its size and its controls' places. */
 interface Drawing {
@@ -51,7 +51,6 @@ interface Drawing {
   bg: string;
   texture: string;
   gloss: string;
-  plain: Record<string, string>;
   channels: Area[];
   /** The menus' areas outside a console. */
   patches: Area[];
@@ -90,7 +89,7 @@ export class LampsterCard extends LitElement {
     this.requestUpdate();
     void this._afterTileUpdate();
   });
-  private _drawing: Drawing = { styled: false, tone: null, bg: "", texture: "", gloss: "", plain: {}, channels: [], patches: [], menuColor: "", fasteners: "" };
+  private _drawing: Drawing = { styled: false, tone: null, bg: "", texture: "", gloss: "", channels: [], patches: [], menuColor: "", fasteners: "" };
 
   // The head: its housing's color, and the state object the tile card sees
   private _housing?: string;
@@ -247,7 +246,6 @@ export class LampsterCard extends LitElement {
           <div class="layer" id="bg" style=${styleMap({ background: d.bg })}></div>
           <svg class="layer" id="texture" .innerHTML=${d.texture}></svg>
           <div class="layer" id="gloss" style=${styleMap({ background: d.gloss })}></div>
-          <div class="layer" id="plain" style=${styleMap(d.plain)}></div>
           <div class="layer" id="channels">${d.channels.map((b) => html`<div
             class=${classMap({ channel: true, rail: !!b.slide })}
             style=${styleMap({ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, borderRadius: `${b.radius}px`, ...(b.menu && d.menuColor ? { background: d.menuColor } : {}) })}
@@ -368,7 +366,7 @@ export class LampsterCard extends LitElement {
   /** Where the tile card's icon and controls are, relative to the card, read from its rendered layout. */
   private _controls(frame: HTMLElement): Controls {
     const root = this._tile?.shadowRoot;
-    if (!root) return { icon: [], features: [], sliders: [], swatches: [], switches: [], menus: [] };
+    if (!root) return { icon: [], lines: [], features: [], sliders: [], swatches: [], switches: [], menus: [] };
     // Positions in the card's own pixels, even while the card is scaled
     // (the card editor's preview opens with a zoom animation)
     const origin = frame.getBoundingClientRect();
@@ -422,10 +420,10 @@ export class LampsterCard extends LitElement {
     this._watchAdded(root);
     // The title and state: their text changes in place
     const info = root.querySelector("ha-tile-info");
-    const title = info ? textBox(info, frame) : undefined;
+    const lines = info ? textLines(info, frame) : [];
     this._watchTexts(info);
     for (const group of groups) this._watchAdded(group.shadowRoot, 6);
-    return { icon: [...root.querySelectorAll("ha-tile-icon, ha-tile-info")].map(box).filter(present), title, features, sliders, swatches, switches, menus };
+    return { icon: [...root.querySelectorAll("ha-tile-icon, ha-tile-info")].map(box).filter(present), lines, features, sliders, swatches, switches, menus };
   }
 
   /**
@@ -442,7 +440,7 @@ export class LampsterCard extends LitElement {
     if (depth > 0) for (const el of root.querySelectorAll("*")) this._watchAdded(el.shadowRoot, depth - 1);
   }
 
-  /** Redraw when a text inside an element changes: the plain area is as wide as the title and state. */
+  /** Redraw when a text inside an element changes: the pattern is left out right behind it. */
   private _watchTexts(el: Element | null): void {
     for (const root of el ? [el, el.shadowRoot] : []) {
       if (!root) continue;
@@ -507,8 +505,8 @@ export class LampsterCard extends LitElement {
     this._tile?.classList.toggle("light", look.tone === "light");
     this._tile?.classList.toggle("dark", look.tone === "dark");
 
-    // The title and state have the color that reads best on their plain area;
-    // the features keep the text color of the finish
+    // The title and state have the color that reads best on the finish; the
+    // features keep its tone
     const info = this._tile?.shadowRoot?.querySelector<HTMLElement>("ha-tile-info");
     for (const [property, value] of [["--primary-text-color", look.title?.text], ["text-shadow", look.title?.shadow]] as const) {
       if (value) info?.style.setProperty(property, value);
@@ -516,7 +514,7 @@ export class LampsterCard extends LitElement {
     }
 
     // The features' areas are kept clear of the texture (rust, wear or splatter)
-    let texture = look.svg;
+    let texture = look.svg + this._besideText(look.pattern, controls.lines);
     if (areas.length && texture) {
       const holes = areas.map((b) => `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${b.radius}" fill="black" filter="url(#${p}edgeSoft)"/>`).join("");
       texture = `<defs><mask id="${p}clear"><rect width="100%" height="100%" fill="white"/>${holes}</mask></defs><g mask="url(#${p}clear)">${texture}</g>`;
@@ -527,7 +525,6 @@ export class LampsterCard extends LitElement {
       bg: look.bg,
       texture: `<defs>${textureFilters(p, pattern)}</defs>${texture}`,
       gloss: look.gloss ? GLOSS : "none",
-      plain: look.title && controls.title ? plainArea(look.title.color, controls.title) : {},
       channels: inConsole ? areas : [],
       patches: look.menu && !inConsole ? this._areas(controls, false).filter((b) => b.menu) : [],
       menuColor: look.menu?.color ?? "",
@@ -541,6 +538,15 @@ export class LampsterCard extends LitElement {
       this._housing = housing;
       if (this._hass) this._inner.hass = this._innerHass(this._hass);
     }
+  }
+
+  /** A finish's pattern, left out right behind each line of the title and state, with a soft edge outside the letters. */
+  private _besideText(pattern: string | undefined, lines: Box[]): string {
+    if (!pattern) return "";
+    const p = this._prefix, room = 4;
+    const holes = lines.map((b) =>
+      `<rect class="text-hole" x="${b.x - room}" y="${b.y - room}" width="${b.w + 2 * room}" height="${b.h + 2 * room}" rx="4" fill="black" filter="url(#${p}textSoft)"/>`).join("");
+    return `<defs><mask id="${p}text"><rect width="100%" height="100%" fill="white"/>${holes}</mask></defs><g class="beside-text" mask="url(#${p}text)">${pattern}</g>`;
   }
 
   /**

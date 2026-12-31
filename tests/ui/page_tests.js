@@ -104,16 +104,46 @@
     await show(stub);
   });
 
-  test("S-6 plain area: as wide as the title and state, and it follows them", async () => {
-    const card = await show({ entity: lamp, name: "Lamp", style: { finish: "artsy_red" } });
-    // Where the area is full, from left to right
-    const full = () => [...(card.shadowRoot.getElementById("plain").style.maskImage.split("linear-gradient")[1] ?? "").matchAll(/rgb\(0, 0, 0\) (-?[\d.]+)px/g)].map(([, at]) => Number(at));
-    expect(getComputedStyle(card.shadowRoot.getElementById("plain")).display === "block", "it is not shown");
-    const short = await until(() => full().length === 2 && full(), "the area");
-    const text = getComputedStyle(await until(() => deep(tileOf(card), "ha-tile-info")[0]?.shadowRoot.querySelector(".secondary"), "the state")).color;
+  test("S-6 pattern: left out behind each line's letters, and only there; it follows the name, the state and the card's width", async () => {
+    const rectOf = (node) => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect(); };
+    const look = (card) => {
+      const info = deep(tileOf(card), "ha-tile-info")[0], room = info?.getBoundingClientRect();
+      const texts = info ? [info, ...deep(info, "*"), ...info.querySelectorAll("*")].flatMap((el) => [...el.childNodes]).filter((n) => n.nodeType === 3 && n.textContent.trim() && n.parentElement.tagName !== "STYLE") : [];
+      return { room, texts: [...new Set(texts)].map(rectOf).filter((r) => r.width), areas: [...card.shadowRoot.querySelectorAll("#texture .text-hole")].map((el) => {
+        // An element in a mask has no place on the page
+        const frame = card.shadowRoot.querySelector(".frame").getBoundingClientRect(), [x, y, w, h] = ["x", "y", "width", "height"].map((name) => Number(el.getAttribute(name)));
+        return new DOMRect(frame.left + x, frame.top + y, w, h);
+      }) };
+    };
+    // Each line's area is its text (as far as it shows) with 4 px around it, which its soft edge takes
+    const fits = (card, lines) => {
+      const { room, texts, areas } = look(card);
+      return areas.length === lines && texts.length >= lines && areas.every((a) => {
+        const own = texts.filter((t) => t.top + t.height / 2 > a.top && t.top + t.height / 2 < a.bottom);
+        const right = Math.min(room.right, Math.max(...own.map((t) => t.right)));
+        return own.length && Math.abs(a.left - (own[0].left - 4)) < 1 && Math.abs(a.right - (right + 4)) < 1 && own.every((t) => a.top <= t.top - 3 && a.bottom >= t.bottom + 3);
+      });
+    };
+    const widths = (card) => look(card).areas.map((a) => Math.round(a.width));
+    const config = (name) => ({ type: "custom:lampster-card", entity: lamp, name, style: { finish: "artsy_red" }, features: feature("light-brightness"), views: { card_load: "expanded" } });
+    const card = await show(config("L"));
+    await until(() => fits(card, 2), "the areas of a short name");
+    const [title, state] = widths(card);
+    expect(title < state, `the title's area is not shorter than the state's (${title}, ${state})`);
+    const text = getComputedStyle(deep(tileOf(card), "ha-tile-info")[0].shadowRoot.querySelector(".secondary")).color;
     expect(text === "rgb(244, 244, 244)", `the state's color (${text})`);
-    card.setConfig({ type: "custom:lampster-card", entity: lamp, name: "A longer name for this lamp", style: { finish: "artsy_red" } });
-    await until(() => full()[1] > short[1] + 40, "the area to follow the title");
+    card.setConfig(config("A longer name"));
+    await until(() => widths(card)[0] > state && fits(card, 2), "the areas of a longer name");
+    const now = hass(), light = now.states[lamp];
+    card.hass = { ...now, states: { ...now.states, [lamp]: { ...light, state: "off", attributes: { ...light.attributes, brightness: null } } } };
+    await until(() => widths(card)[1] !== state && fits(card, 2), "the state's area to follow the state");
+    card.setConfig(config("A name that is much longer than the room it has beside the brightness slider"));
+    await until(() => fits(card, 2) && look(card).texts.some((t) => t.right > look(card).room.right), "the area of a name that is cut off");
+    const [cut] = widths(card);
+    card.style.width = "360px";
+    await until(() => widths(card)[0] < cut - 10 && fits(card, 2), "the areas to follow the card's width");
+    card.setConfig({ ...config("Lamp"), hide_state: true });
+    await until(() => fits(card, 1), "one area without the state");
   });
 
   test("S-7 effect menu: in the finish's own color, without Home Assistant's shade", async () => {
@@ -273,16 +303,21 @@
   const styles = ["none", "polished", "brushed", "rusted", "painted", ...colors("army", ["black", "blue", "gold", "green", "red", "white"]),
     ...colors("artsy", ["black", "gold", "green", "red", "white"]), ...colors("color", ["black", "blue", "gold", "green", "red"])];
   const inline = { features: feature("light-brightness", "light-effect") }; // the gallery shows every card expanded
-  // The title and state, and the effect menu, on these stay just below 4.5:1: the finish's color is
-  // never shifted (the owner's decision of 2026-12-31)
-  const decided = { unmeasured: { selector: "ha-tile-info, ha-control-select-menu", reason: "the finish's own color, decided by the owner" } };
-  const below = ["painted", "army_green", "artsy_red", "color_red"];
+  // Texts below 4.5:1, by name, as a finish's color is never shifted: the
+  // effect menu on four finishes, and the title and state on seven (the
+  // owner's decisions of 2026-12-31)
+  const menuBelow = ["painted", "army_green", "artsy_red", "color_red"];
+  const titleBelow = ["painted", "army_blue", "army_red", "artsy_red", "color_blue", "color_green", "color_red"];
+  const below = (style) => {
+    const selector = [titleBelow.includes(style) && "ha-tile-info", menuBelow.includes(style) && "ha-control-select-menu"].filter(Boolean).join(", ");
+    return selector ? { unmeasured: { selector, reason: "the finish's own color; see S-6 and S-7" } } : {};
+  };
   gallery(() => [
-    ...styles.map((style) => ({ name: style, config: { entity: lamp, style: { finish: style }, ...inline }, ...(below.includes(style) ? decided : {}) })),
+    ...styles.map((style) => ({ name: style, config: { entity: lamp, style: { finish: style }, ...inline }, ...below(style) })),
     ...["polished", "rusted", "army_black", "artsy_white"].flatMap((style) => ["match", "flat", "console"].map((features_style) =>
       ({ name: `${style}, ${features_style}, all features`, config: { ...large, style: { finish: style }, features_options: { style: features_style } } }))),
     { name: "white light", config: { ...large, entity: "light.lampster_white", style: { finish: "rusted" } } },
-    { name: "off", config: { ...large, entity: "light.lampster_off", style: { finish: "color_red" } }, ...decided },
+    { name: "off", config: { ...large, entity: "light.lampster_off", style: { finish: "color_red" } }, ...below("color_red") },
     { name: "unavailable", config: { entity: "light.lampster_gone", style: { finish: "brushed" }, ...inline } },
   ]);
 })();
