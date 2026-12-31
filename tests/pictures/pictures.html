@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Lampster card: pictures of one set (?set=, ?scheme=, ?bundle=)</title>
+<style>
+  body { margin: 0; font: 13px Roboto, "Segoe UI", sans-serif; }
+  .cell { position: absolute; }
+  .scaled { transform: scale(0.8); transform-origin: 0 0; }
+  .pill { --ha-card-border-radius: 34px; --ha-card-features-border-radius: 9999px; }
+  .light { background: #fafafa; --ha-card-background: #fff; --ha-card-border-color: #e0e0e0; --primary-text-color: #212121; }
+  .dark { background: #120b19; }
+</style>
+<script>
+  // No transitions: a color key that is still pressing in when the picture
+  // is taken is drawn a little differently each time
+  const still = new CSSStyleSheet();
+  still.replaceSync("*, *::before, *::after { transition: none !important; }");
+  const attachShadow = Element.prototype.attachShadow;
+  Element.prototype.attachShadow = function (init) {
+    const root = attachShadow.call(this, init);
+    root.adoptedStyleSheets = [still];
+    return root;
+  };
+</script>
+<script src="../browser/stand-ins.js"></script>
+<script src="sets.js"></script>
+<body>
+<script>
+  const query = new URLSearchParams(location.search);
+  const set = pictureSets[query.get("set")];
+  document.body.className = query.get("scheme");
+  document.write(`<script type="module" src="${query.get("bundle")}"><\/script>`);
+  customElements.whenDefined("lampster-card").then(() => {
+    set.cards.forEach(([, config, { hass = "on", className = "" } = {}], index) => {
+      const cell = document.createElement("div");
+      const { x, y } = pictureCell(set, index);
+      cell.className = `cell ${className}`;
+      cell.style.cssText = `left:${x + 20}px;top:${y + 20}px;width:${set.width}px;height:${set.height}px`;
+      const card = document.createElement("lampster-card");
+      card.setConfig({ type: "custom:lampster-card", entity: "light.the_lampster", ...config });
+      card.hass = makeHass({}, hass);
+      cell.append(card);
+      document.body.append(cell);
+    });
+  });
+</script>

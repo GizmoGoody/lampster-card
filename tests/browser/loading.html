@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Lampster card: the tile card loads after the card</title>
+<style>
+  body { margin: 0; padding: 16px; background: #120b19; color: #ddd; font: 13px Roboto, "Segoe UI", sans-serif; }
+  #cards { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+  figure { margin: 0; } figcaption { margin-bottom: 4px; color: #aaa; }
+  .scaled { transform: scale(0.8); transform-origin: 0 0; }
+  /* A theme with large card corners and pill-shaped features */
+  .pill { --ha-card-border-radius: 34px; --ha-card-features-border-radius: 9999px; }
+  pre { white-space: pre-wrap; }
+</style>
+<script src="stand-ins.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/load.js" data-card="lampster-card"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/checks.js"></script>
+<script src="looks.js"></script>
+<div id="cards"></div>
+<pre id="report" data-result="running">running</pre>
+<script>
+  // Home Assistant loads its tile card on demand, through the card helpers
+  const get = customElements.get.bind(customElements);
+  let loaded = false;
+  customElements.get = (name) => (name === "hui-tile-card" && !loaded ? undefined : get(name));
+  const helpers = window.loadCardHelpers;
+  window.loadCardHelpers = async () => {
+    const { createCardElement } = await helpers();
+    return { createCardElement: (config) => { loaded = true; return createCardElement(config); } };
+  };
+  runChecks(async () => {
+    const card = addCard("loaded later", { style: "army_blue", features: features("light-brightness") });
+    check("C-4 loading", !loaded && !tileOf(card), "the tile card is not loaded yet");
+    check("C-5 size", same(card.getGridOptions(), { columns: 6, rows: 2, min_columns: 6, min_rows: 1 }) && card.getCardSize() === 2, "its size is estimated until then");
+    check("C-4 loading", await until(() => tileOf(card)), "the card loads it, and shows it");
+    await checkLooks();
+  });
+</script>

@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Lampster card: controls that render late</title>
+<style>
+  body { margin: 0; padding: 16px; background: #120b19; color: #ddd; font: 13px Roboto, "Segoe UI", sans-serif; }
+  #cards { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+  figure { margin: 0; } figcaption { margin-bottom: 4px; color: #aaa; }
+  .scaled { transform: scale(0.8); transform-origin: 0 0; }
+  /* A theme with large card corners and pill-shaped features */
+  .pill { --ha-card-border-radius: 34px; --ha-card-features-border-radius: 9999px; }
+  pre { white-space: pre-wrap; }
+</style>
+<script>
+  // The controls render 1.8 seconds after the card draws, like features
+  // whose code loads late; the card must still style them
+  window.featureDelay = 1800;
+</script>
+<script src="stand-ins.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/load.js" data-card="lampster-card"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/checks.js"></script>
+<script src="looks.js"></script>
+<div id="cards"></div>
+<pre id="report" data-result="running">running</pre>
+<script>
+  runChecks(async () => {
+    const size = { height: 230, width: 420 };
+    addCard("late controls, console", { style: "polished", features_style: "console", features: everyFeature, features_position: "inline" }, size);
+    addCard("late controls, flat", { style: "artsy_red", features_style: "flat", features: everyFeature, features_position: "inline" }, size);
+    await wait(500);
+    check("P-8 late", !deep(document.getElementById("cards"), "ha-control-slider").length, "the controls are not there yet");
+    await checkLooks(3000);
+    check("P-8 late", deep(document.getElementById("cards"), "ha-control-slider").length === 4, "they came later");
+  });
+</script>

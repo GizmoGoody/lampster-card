@@ -1,0 +1,62 @@
+# Checks every push and pull request: typecheck, unit tests, the build, the
+# browser tests, and the pictures of every style, which must match v1.0.0's
+# pixel for pixel. HACS validation needs a release with the built card
+# attached, so it runs in release.yml
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The release whose pictures must match
+  BASELINE: v1.0.0
+
+jobs:
+  test:
+    name: Build, unit and browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      # The versions in the lockfile, exactly
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Browser tests
+        run: python3 node_modules/@gizmogoody/card-package/testing/browser/run.py
+
+      - name: Get the released card
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "$BASELINE" --pattern lampster-card.js --output baseline.js
+
+      - name: Pictures match the released card
+        run: node tests/pictures/compare.mjs baseline.js dist/lampster-card.js picture-results
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: picture-results
+          if-no-files-found: ignore

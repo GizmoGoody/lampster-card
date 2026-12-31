@@ -28,7 +28,7 @@ The card is Home Assistant's tile card in a finish of your choice. Every tile ca
 - **Randomize**: draws new reflections, rust, wear, splatter or sheen and keeps every other setting (every style except Brushed Aluminum)
 - **Features style**: the slider and other features sit on the style itself (Match style), on a flat patch of the style's base color without rust, wear or splatter (Flat), or in a console, with channels pressed into the panel (Console). In a console, the brightness slider keeps its shape and its bar looks like a slatted roll-up door ending in a raised ridge, the color temperature slider's marker is a round loupe in a beveled bezel of the card's material, filled with the color it is on, the color favorites are keys that press in (the one matching the light stays pressed), and the toggle is a slide with a beveled tab. With Flat and Console, the style still shows between the color favorites
 - **Fasteners**: Rivets, Phillips, Hex, Socket or None, matching the style or in any color
-- **Fastener spacing**: Corners only, or fasteners all the way around at 1/2, 1/4, 1/8, 1/16, 1/32 or 1/64 spacing. Fasteners that would touch the head or the features are left out. For one fastener at each end of a single-row card instead of in its corners, add an E to the spacing in YAML (see below)
+- **Fastener spacing**: Corners only, or fasteners all the way around at 1/2, 1/4, 1/8, 1/16, 1/32 or 1/64 spacing. Every fastener is always drawn: with a close spacing on a single-row card, some are over the edge of a control. For one fastener at each end of a single-row card instead of in its corners, add an E to the spacing in YAML (see below)
 - **Color temperature**: on this card, the color temperature slider moves in steps of 100 K, and The Lampster follows it while it is dragged
 
 The color pickers list the theme colors (such as Teal or Amber). For any other color, type it into the picker as a CSS color, such as `#1f6f78`, `rgb(31, 111, 120)` or a color name like `goldenrod`, and select **Custom color**.
@@ -86,13 +86,17 @@ lovelace:
 
 ## Development
 
-The card is tested by the pages in `tests/card/`, which load the card with stand-ins for the Home Assistant frontend and check how it draws (styles, fasteners, features styles, the editor). They run on GitHub for every push too. To run them locally with Chrome, Chromium or Edge:
+The card is written in TypeScript and Lit, and Rollup builds it into one file, `dist/lampster-card.js`. The built file is not in the repository: it is attached to each release.
 
 ```bash
-python tests/card/run_card_tests.py
+npm ci
+npm run build
+npm run typecheck
+npm test
+npm run test:browser
 ```
 
-To look at the cards, open a page such as `tests/card/features.html` in the browser.
+[`tests/SPEC.md`](tests/SPEC.md) lists what the card does, with an ID for each behavior and the tests that cover it. The browser tests run in headless Chrome, Chromium or Edge, with stand-ins for Home Assistant's elements. `node tests/pictures/compare.mjs <released card> dist/lampster-card.js` compares the pictures of every style with a released version. GitHub runs all of them for every push.
 
 ## License
 
