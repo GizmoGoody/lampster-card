@@ -37,6 +37,7 @@ export const cardStyles = css`
   #plain { display: none; }
   @supports (mask-composite: intersect) { #plain { display: block; } }
   #fasteners { z-index: 2; }
+  .patch { position: absolute; }
   /* Channel features: a channel pressed into the panel */
   .channel {
     position: absolute; box-sizing: border-box;

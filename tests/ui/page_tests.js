@@ -116,8 +116,8 @@
     await until(() => full()[1] > short[1] + 40, "the area to follow the title");
   });
 
-  test("S-7 effect menu: in the finish's own color with Console, without Home Assistant's shade", async () => {
-    for (const [finish, features_style, color] of [["polished", "console", "rgb(149, 154, 159)"], ["rusted", "console", "rgb(157, 162, 167)"], ["brushed", "console", "rgb(179, 184, 189)"], ["color_blue", "console", "rgb(31, 99, 214)"], ["rusted", "match"], ["none", "console"]]) {
+  test("S-7 effect menu: in the finish's own color, without Home Assistant's shade", async () => {
+    for (const [finish, features_style, color] of [["polished", "console", "rgb(149, 154, 159)"], ["rusted", "console", "rgb(157, 162, 167)"], ["brushed", "console", "rgb(179, 184, 189)"], ["color_blue", "console", "rgb(31, 99, 214)"], ["rusted", "match", "rgb(157, 162, 167)"], ["artsy_white", "flat", "rgb(239, 239, 236)"], ["none", "console"]]) {
       const card = await show({ ...large, style: { finish }, features_options: { style: features_style } });
       const menu = await until(() => deep(tileOf(card), "ha-control-select-menu")[0], "the effect menu");
       await sleep(1500);
@@ -279,7 +279,7 @@
   const below = ["painted", "army_green", "artsy_red", "color_red"];
   gallery(() => [
     ...styles.map((style) => ({ name: style, config: { entity: lamp, style: { finish: style }, ...inline }, ...(below.includes(style) ? decided : {}) })),
-    ...["polished", "army_black", "artsy_white"].flatMap((style) => ["match", "flat", "console"].map((features_style) =>
+    ...["polished", "rusted", "army_black", "artsy_white"].flatMap((style) => ["match", "flat", "console"].map((features_style) =>
       ({ name: `${style}, ${features_style}, all features`, config: { ...large, style: { finish: style }, features_options: { style: features_style } } }))),
     { name: "white light", config: { ...large, entity: "light.lampster_white", style: { finish: "rusted" } } },
     { name: "off", config: { ...large, entity: "light.lampster_off", style: { finish: "color_red" } }, ...decided },
