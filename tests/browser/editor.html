@@ -13,7 +13,7 @@
 <pre id="report" data-result="running">running</pre>
 <script>
   runChecks(async () => {
-    const base = { type: "custom:lampster-card", entity: LAMP, features: features("light-brightness") };
+    const base = { type: "custom:lampster-card", entity: LAMP, features: features("light-brightness", "light-color-favorites") };
     const open = async (config) => {
       const editor = placeEditor(document.createElement("lampster-card-editor"), config, makeHass());
       await until(() => tileEditorOf(editor));
@@ -36,7 +36,7 @@
     // The tile card's own editor
     const tile = tileEditorOf(editor);
     check("E-2 tile options", !!tile.field("color") && !!tile.field("hide_state") && !!tile.field("name"), "the other tile options stay");
-    check("E-2 tile options", same(Object.keys(tile.config).sort(), ["entity", "features", "show_entity_picture", "type"]), `it gets only tile options (${Object.keys(tile.config).join(", ")})`);
+    check("E-2 tile options", same(Object.keys(tile.config).filter((key) => !key.startsWith("card_")).sort(), ["entity", "features", "show_entity_picture", "type"]), `it gets only tile options, and the interactions' menus (${Object.keys(tile.config).join(", ")})`);
     let outside = 0;
     editor.addEventListener("config-changed", (ev) => { if (ev.detail.config.type === "tile") outside++; });
     await set({ ...base, style: { finish: "rusted" } });
@@ -54,7 +54,7 @@
 
     // The fields, their labels and their help
     await set(base);
-    check("E-3 fields", same(sections(), ["The Lampster", "Style", "Fasteners", "Features"]), `the sections (${sections().join(", ")})`);
+    check("E-3 fields", same(sections(), ["The Lampster", "Style", "Fasteners", "Features", "Views"]), `the sections (${sections().join(", ")})`);
     const fields = (id) => byId(id)?.fields ?? [];
     check("E-3 fields", same(fields("style"), ["collection", "finish", "head_color"]) && same(fields("fasteners"), ["spacing", "color"]) && same(fields("features"), ["style"]), "a metal finish's fields");
     check("E-3 fields", same(["collection", "finish", "head_color"].map((name) => byId("style").label(name)), ["Collection", "Finish", "Head color"])
@@ -71,7 +71,7 @@
     // Every menu's help: what it is for, then only the chosen option's
     for (const finish of ["none", "polished", "brushed", "rusted", "painted", "army_red", "artsy_gold", "color_blue"]) {
       await set({ ...base, style: { finish } });
-      const helped = ["style", "fasteners", "features"].flatMap((id) => fields(id).map((name) => [name, byId(id).helper(name), byId(id).field(name).selector.select?.options ?? []]));
+      const helped = ["style", "fasteners", "features", "views"].flatMap((id) => fields(id).map((name) => [name, byId(id).helper(name), byId(id).field(name).selector.select?.options ?? []]));
       check(`E-11 help ${finish}`, helped.every(([, text, choices]) => {
         const named = choices.filter((o) => text.includes(`${o.label}: `));
         return /^[A-Z].*?\. [A-Z0-9].*\.$/.test(text) && (!choices.length || named.length === 1);
@@ -79,11 +79,29 @@
     }
     check("E-11 help", textOf(byId("fastenersHelp")) === "What is drawn around the card's edge. Rivets: round heads.", textOf(byId("fastenersHelp")));
 
+    // Views, and the interactions
+    await set(base);
+    check("V-7 editor", same(fields("views"), ["card_load"]) && byId("views").data.card_load === "collapsed", "When the card loads, Collapsed at first");
+    await edit("views", { card_load: "expanded" });
+    check("V-7 editor", same(last(), { ...base, views: { card_load: "expanded" } }), "and saves another");
+    await edit("views", { card_load: "collapsed" });
+    check("V-7 editor", same(last(), base), "but not the default");
+    check("V-8 compact", same(fields("compact").map((name) => byId("compact").label(name)), ["Brightness", "light-color-favorites"]) && same(byId("compact").data, { 0: false, 1: false }), "a switch for each feature, off at first, named as Home Assistant names the feature");
+    await edit("compact", { 1: true });
+    check("V-8 compact", same(last().features, [base.features[0], { ...base.features[1], views: { compact: true } }]), `on is saved in the feature (${JSON.stringify(last().features)})`);
+    await edit("compact", { 1: false });
+    check("V-8 compact", same(last(), base), "off leaves nothing");
+    const tileNow = tileEditorOf(editor);
+    check("V-6 menu", tileNow.field("card_icon_tap_action").selector.select.options.some((o) => o.value === "toggle-lamp" && o.label === "Toggle lamp") && tileNow._config.card_icon_tap_action === "toggle-lamp", "Icon tap behavior has Toggle lamp, and it is the default");
+    tileNow.change({ card_hold_action: "toggle-lamp" });
+    await wait(30);
+    check("V-6 menu", same(last(), { ...base, hold_action: { action: "toggle-lamp" } }), `another interaction can toggle the lamp (${JSON.stringify(last())})`);
+
     // Options a finish does not use are left out
     await set({ ...base, style: { finish: "rusted", pattern: 4242 }, features_options: { style: "console" } });
     await edit("style", { collection: "none" });
     check("E-5 unused", same(last(), { ...base, style: { finish: "none" } }) && byId("style").data.head_color === "light-grey", `None drops the pattern and the features style, and its head has a color (${JSON.stringify(last())})`);
-    check("E-5 unused", same(fields("style"), ["collection", "head_color"]) && !byId("features") && same(sections(), ["The Lampster", "Style", "Fasteners"]), "and has no fields for them");
+    check("E-5 unused", same(fields("style"), ["collection", "head_color"]) && !byId("features") && same(sections(), ["The Lampster", "Style", "Fasteners", "Views"]), "and has no fields for them");
     check("E-5 unused", !byId("style").field("head_color").selector.ui_color.extra_options, "nor a color to match");
     await set({ ...base, style: { finish: "painted", paint_color: "red", pattern: 9, head_color: "amber" } });
     await edit("style", { finish: "brushed" });

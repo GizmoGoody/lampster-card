@@ -14,13 +14,13 @@
 <pre id="report" data-result="running">running</pre>
 <script>
   // The checks every GizmoGoody card takes (custom-card-standard.md)
-  const LATER = "comes with the views";
   runChecks(async () => {
     await standardChecks({
       product: "The Lampster", device: "Lamp", domain: "lampster", hass: makeHass(),
-      config: { entity: LAMP, features: features("light-brightness", "toggle") },
-      options: { style: ["finish", "paint_color", "head_color", "pattern"], fasteners: ["type", "color", "spacing"], features_options: ["style"] },
-      skip: { "STD-5": LATER, "STD-8": LATER, "STD-11": LATER, "STD-12": "the card has no keys of its own" },
+      config: { entity: LAMP, features: [{ type: "light-brightness", views: { compact: true } }, { type: "toggle" }] },
+      options: { style: ["finish", "paint_color", "head_color", "pattern"], fasteners: ["type", "color", "spacing"], features_options: ["style"], views: ["card_load"] },
+      shown: ["tap_action", "icon_tap_action", "double_tap_action"],
+      skip: { "STD-12": "the card has no keys of its own" },
     });
   });
 </script>

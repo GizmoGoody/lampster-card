@@ -32,7 +32,7 @@
 
     const card = addCard("own options", { style: "rusted", paint_color: "teal", head_color: "match", pattern: 5, features_style: "flat", fasteners: { type: "hex" }, icon: "mdi:lamp", color: "red", tap_action: { action: "none" } });
     await wait(400);
-    check("C-1 tile", same(tileOf(card).config, { type: "tile", entity: "light.the_lampster", show_entity_picture: true, icon: "mdi:lamp", color: "red", tap_action: { action: "none" } }), "the tile card gets every other option, and none of the card's own");
+    check("C-1 tile", same(tileOf(card).config, { type: "tile", entity: "light.the_lampster", show_entity_picture: true, icon: "mdi:lamp", color: "red", tap_action: { action: "none" }, icon_tap_action: { action: "toggle" }, double_tap_action: { action: "fire-dom-event", gizmogoody_action: "view-expanded" } }), "the tile card gets every other option, and none of the card's own");
 
     // The lens
     const lens = () => headOf(card);
@@ -49,7 +49,7 @@
     check("C-3 state", card.hass.states["light.the_lampster"].attributes.entity_picture === undefined, "Home Assistant's own state is not changed");
 
     // Size, and the dashboard's properties
-    check("C-5 size", same(card.getGridOptions(), { columns: 6, rows: 1 }), "the tile card's grid options");
+    check("C-5 size", same(card.getGridOptions(), { columns: 6, rows: "auto" }), "the tile card's grid options, with a height that follows the view");
     card.preview = true;
     card.layout = "grid";
     check("C-5 dashboard", tileOf(card).preview === true && tileOf(card).layout === "grid", "preview and layout go to the tile card");
@@ -78,7 +78,7 @@
     // O-1, O-4, O-5 (temporary, see src/card/convert.ts): a card saved by v1.0.0
     const saved = { style: "army_green", head_color: "match", pattern: 42, features_style: "flat", fasteners: { type: "hex", color: "goldnrod", spacing: 8 }, features: features("light-brightness") };
     const old = place("as v1.0.0 saved it", document.createElement("lampster-card"), { width: 400, height: 112 });
-    old.setConfig({ ...config, ...saved });
+    old.setConfig({ ...config, ...saved, views: { card_load: "expanded" } });
     old.hass = makeHass();
     const now = addCard("as it is saved now", { ...saved, fasteners: { type: "hex", spacing: 8 } });
     await wait(400);
@@ -87,6 +87,9 @@
     check("O-5 unreadable", drawn(old).includes("#5f8f57"), "a color v1.0.0 could not read is still the finish's");
     const note = (el) => el.shadowRoot.querySelector("ha-alert");
     check("O-4 note", !note(old) && !note(now), "no note on the dashboard");
+    const compact = [{ type: "light-brightness", views: { compact: true } }];
+    old.setConfig({ ...config, ...saved, features: compact });
+    now.setConfig(grouped({ ...saved, fasteners: { type: "hex", spacing: 8 }, features: compact }));
     for (const el of [old, now]) el.preview = true;
     await wait(50);
     check("O-4 note", note(old)?.getAttribute("alert-type") === "info" && /select Save/.test(textOf(note(old))) && !note(now), "while the dashboard is edited, only the old card says how to save it");

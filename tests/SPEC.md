@@ -5,9 +5,9 @@ Every behavior has an ID, and each check starts with the ID it covers:
 - **unit**: `tests/unit/`, run by Vitest.
 - **browser**: `tests/browser/<page>.html`, run by the card package's runner on stand-ins for Home Assistant's elements (`stand-ins.js`). `looks.js` checks every card a page draws. The pages editor and standard run on the package's own stand-ins, with the lamps in `lampster.js`.
 - **pictures**: `tests/pictures/`. Every finish and option, saved as v1.0.0 saved them, is drawn by this build and by v1.0.0, on a dark and a light page. So they test the conversion (O-1) too. No pixel may differ. v1.0.0 is drawn twice, to show that a picture does not change by itself. The pictures are drawn without transitions, because a key that is still pressing in is drawn a little differently each time.
-- **real HA**: `tests/ui/page_tests.js`, run by the card package's `card-ui.yml` on the newest Home Assistant, with a stand-in for the integration that adds the lamps in `tests/ui/devices.json`. The test's name starts with the IDs it covers: C-1 to C-3, C-5, C-6, N-1, P-1, P-3 to P-7, T-1, T-2, E-1 to E-3, E-6, E-8, E-10, O-1, O-3 and O-4. These tests fail when an update of Home Assistant renames the parts of its controls that the console look changes. The gallery shows every style, and its pictures can be compared with an earlier version (Actions > Real Home Assistant > Run workflow, with a baseline).
+- **real HA**: `tests/ui/page_tests.js`, run by the card package's `card-ui.yml` on the newest Home Assistant, with a stand-in for the integration that adds the lamps in `tests/ui/devices.json`. It takes the package's standard tests too. A test's name starts with the IDs it covers: C-1 to C-3, C-5, C-6, N-1, P-1, P-3 to P-7, T-1, T-2, E-1 to E-3, E-6, E-8, E-10, V-6, V-8, V-11, O-1, O-3 and O-4. These tests fail when an update of Home Assistant renames the parts of its controls that the console look changes. The gallery shows every style, and its pictures can be compared with an earlier version (Actions > Real Home Assistant > Run workflow, with a baseline).
 
-The card package's standard checks (STD-1 to STD-12) run on the page standard. STD-5, STD-8 and STD-11 come with the views. STD-12 is left out: the card has no keys of its own.
+The card package's standard checks (STD-1 to STD-12) run on the page standard. STD-12 is left out: the card has no keys of its own.
 
 ## The card
 
@@ -17,7 +17,7 @@ The card package's standard checks (STD-1 to STD-12) run on the page standard. S
 | C-2 | Nothing clips the tile card, so its callouts can pass the card's edge. Only the decorations are clipped to the outline | every page |
 | C-3 | The Lampster's head is in place of the icon, with the light's color in the lens: warm white without a color, dark glass when it is off or unavailable. Home Assistant's own state is not changed, and the tile card gets a new state only when the light or the head changes | card, unit |
 | C-4 | The tile card is loaded when it is not there yet | loading |
-| C-5 | Size and grid options are the tile card's, and an estimate until it has loaded. `preview` and `layout` go to it | card, loading |
+| C-5 | Its size is the tile card's, and an estimate until it has loaded. `preview` and `layout` go to it. Its grid options: see V-11 | card, loading |
 | C-6 | A new card has The Lampster (or else the first light) and brightness, and no default written out | card |
 | C-7 | A wrong option or value is refused with a message that names what it can be, in every group: an unknown name, a value that is not one of the choices, a pattern that is not a number, a color that cannot be read, and Match for the head with None | card, unit, standard |
 | C-8 | One entry in the card picker, "The Lampster", with a preview | card |
@@ -71,7 +71,7 @@ The card package's standard checks (STD-1 to STD-12) run on the page standard. S
 | --- | --- | --- |
 | E-1 | Options at their defaults are left out on every save, and when a card that has them is opened. A saved pattern is always kept: no number is the same as none | editor, unit, standard |
 | E-2 | The tile card's own editor, without Entity, Icon and Show entity picture | editor, standard |
-| E-3 | The Lampster section has Style (Collection, Finish, Paint color with Painted, Head color), Fasteners (type, spacing, color) and Features (Features style) | editor |
+| E-3 | The Lampster section has Style (Collection, Finish, Paint color with Painted, Head color), Fasteners (type, spacing, color), Features (Features style) and Views | editor |
 | E-4 | A new collection starts on its first finish | editor |
 | E-5 | Options the finish does not use are left out, and have no fields | editor, unit |
 | E-6 | Randomize draws a new pattern and names what it changes. Not there with Brushed aluminum and None | editor |
@@ -80,6 +80,22 @@ The card package's standard checks (STD-1 to STD-12) run on the page standard. S
 | E-9 | Settings the card refuses are refused, not repaired. The tile card's own refusal is shown | editor |
 | E-10 | The Lamp field is Home Assistant's device picker with the integration's lamps. The card saves the lamp's light | editor, standard |
 | E-11 | Every field says what it is for, and then only what the chosen option does | editor |
+
+## Views
+
+| ID | Behavior | Tested by |
+| --- | --- | --- |
+| V-1 | Collapsed (the title row) when it loads, or Expanded with `views.card_load`. The lamp's state never changes the view | views, unit |
+| V-2 | A tap shows the compact view (the features turned on for it), and a double tap every feature. The same again collapses it | views, standard, unit, real HA |
+| V-3 | The finish, the fasteners and the channels follow the card's height | views |
+| V-4 | A tap among the features changes no view | views |
+| V-5 | This browser remembers the view of each lamp's card | views, standard |
+| V-6 | Each interaction has a menu with the card's actions: Toggle lamp, Compact view, Expanded view and Cycle through the views. An icon tap toggles the lamp, with Home Assistant's own toggle action | views, editor, unit, real HA |
+| V-7 | When the card loads: Collapsed or Expanded | editor |
+| V-8 | Show in the compact view: a switch for each feature, in the Views section, with Home Assistant's name for the feature. It is saved in the feature (`views.compact`), and Home Assistant's editor keeps it. All are off at first | editor, unit, real HA |
+| V-9 | While the dashboard is edited, the card starts expanded, and the dashboard's view is kept | views |
+| V-10 | While the dashboard is edited, a card that can show its compact view, and has features but none for it, says how to turn one on. One note, together with O-4's | views, unit |
+| V-11 | The height follows the view. With a feature beside the name, the card has the section's full width in every view | views, real HA |
 
 ## Options saved by v1.0.0
 

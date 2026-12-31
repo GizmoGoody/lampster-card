@@ -4,7 +4,6 @@
 // saves them so. Until a card is saved, it says so while the dashboard is
 // edited. To remove: this file, its uses (card.ts and card-editor.ts), its
 // tests (O-1 to O-5) and its README section.
-import { css, html, nothing, type TemplateResult } from "lit";
 import { groupOf, isGroup, type Config } from "@gizmogoody/card-package";
 import { isColor } from "../lampster/colors";
 import { parseSpacing } from "../lampster/fasteners";
@@ -50,23 +49,5 @@ export function convert(saved: Config): Config {
   return next;
 }
 
-export const convertStyles = css`
-  :host([noted]) { display: flex; flex-direction: column; }
-  :host([noted]) .frame { flex: 1; min-height: 0; height: auto; }
-  ha-alert { display: block; margin-bottom: 8px; }
-`;
-
-let alertLoaded = false;
-
-const CONVERTED = "Updates since version 2.0.0 save this card's options differently. Reload the page, then open this card's editor and select Save. If Save is not available right after the editor opens, reload the page again. A later version will not read the old options.";
-
-/** While the dashboard is edited, a note on a card whose options were converted: how to save it. */
-export function cardNotice(converted: boolean): TemplateResult | typeof nothing {
-  if (!converted) return nothing;
-  if (!alertLoaded && !customElements.get("ha-alert")) {
-    // Home Assistant loads its alert with the markdown card
-    alertLoaded = true;
-    window.loadCardHelpers?.().then((helpers) => helpers.createCardElement({ type: "markdown", content: "" }));
-  }
-  return html`<ha-alert alert-type="info">${CONVERTED}</ha-alert>`;
-}
+/** The note on a card whose options were converted: how to save it. */
+export const CONVERTED = "Updates since version 2.0.0 save this card's options differently. Reload the page, then open this card's editor and select Save. If Save is not available right after the editor opens, reload the page again. A later version will not read the old options.";
