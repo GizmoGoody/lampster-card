@@ -27,7 +27,7 @@ The card is Home Assistant's tile card in a finish of your choice, with The Lamp
 
 ![Ten of the finishes: polished and brushed aluminum, rusted steel, painted, Army green and blue, Artsy white and red, Color gold and green](https://raw.githubusercontent.com/GizmoGoody/lampster-card/main/docs/finishes.png)
 
-On most finishes with a pattern or a sheen, the name and state sit on a plain area in the finish's own color, with dark or light text, whichever reads better on it.
+The name and state are dark or light, whichever reads better on the finish. Rust, wear and splatter are left out right behind their letters, so they stay readable.
 
 Below the tile card's options, the **The Lampster** section adds:
 
