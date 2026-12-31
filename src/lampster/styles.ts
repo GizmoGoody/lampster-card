@@ -15,6 +15,11 @@ export const SPLATTER: Record<string, string[]> = {
   black: ["#e0201b", "#f2f2f2"], gold: ["#3a2f12", "#fff6d8"], green: ["#f2f2f2", "#1f3a1c"],
   red: ["#1a1a1a", "#f2f2f2"], white: ["#1a1a1a", "#d9261c"],
 };
+// The finishes with a pattern or texture that is hard to read text on: their
+// title and state sit on a plain area in the finish's own color. That color is
+// never made lighter or darker, also where the text stays just below 4.5:1
+export const PLAIN_TITLE = ["rusted", "painted", "army_blue", "army_green", "army_red", "artsy_black", "artsy_green", "artsy_red", "artsy_white",
+  "color_blue", "color_green", "color_red"];
 const cap = (s: string): string => s[0].toUpperCase() + s.slice(1);
 
 // Finishes, grouped like the collections in The Lampster's shop

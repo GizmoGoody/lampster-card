@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { convert } from "../../src/card/convert";
 import { checkConfig, compactNote, innerTileConfig, minimal, settings, tileConfig } from "../../src/card/options";
 import { connectionOf, type Connection } from "../../src/lampster/connection";
+import { contrast } from "../../src/lampster/colors";
 import { drawStyle } from "../../src/lampster/drawing";
 import { fastenerPositions, parseSpacing } from "../../src/lampster/fasteners";
 import { headPicture, lensColor } from "../../src/lampster/head";
@@ -17,6 +18,28 @@ describe("S-1, S-2 drawings", () => {
     expect(draw(4242)).toBe(draw(4242));
     expect(draw()).toBe(draw());
     if (!["none", "brushed"].includes(finish)) expect(draw(4242)).not.toBe(draw(7));
+  });
+});
+
+describe("S-6 the title and state's plain area", () => {
+  // Below 4.5:1 only where the owner decided so: the finish's color is never shifted
+  const areas: Record<string, [color: string, text: "dark" | "light", contrast: number]> = {
+    rusted: ["#9da2a7", "dark", 6.28], painted: ["#1f6f78", "light", 5.3],
+    army_blue: ["#2563c9", "light", 5.15], army_green: ["#5f8f57", "dark", 4.27], army_red: ["#cf2e1f", "light", 4.69],
+    artsy_black: ["#262626", "light", 13.75], artsy_green: ["#79a774", "dark", 5.85], artsy_red: ["#d9261c", "light", 4.49], artsy_white: ["#efefec", "dark", 14.04],
+    color_blue: ["#1f63d6", "light", 5], color_green: ["#2e9b3a", "dark", 4.51], color_red: ["#e0201b", "light", 4.34],
+  };
+  it.each(finishes)("%s", (finish) => {
+    const { title } = drawStyle({ finish }, "#1f6f78", "p", 400, 112);
+    if (!areas[finish]) return expect(title).toBeUndefined();
+    const [color, text, least] = areas[finish];
+    expect(title).toMatchObject({ color, text: text === "dark" ? "#1d2126" : "#f4f4f4" });
+    expect(contrast(title!.text, title!.color)).toBeCloseTo(least, 1);
+  });
+  it("follows the paint", () => {
+    const text = (paint: string) => drawStyle({ finish: "painted" }, paint, "p", 400, 112).title;
+    expect(text("#009688")).toMatchObject({ color: "#009688", text: "#1d2126" });
+    expect(text("#7a1f5c")).toMatchObject({ color: "#7a1f5c", text: "#f4f4f4" });
   });
 });
 

@@ -14,10 +14,14 @@
   // is taken is drawn a little differently each time
   const still = new CSSStyleSheet();
   still.replaceSync("*, *::before, *::after { transition: none !important; }");
+  // The plain area behind the title and state, and their color on it, are
+  // new since v1.0.0: the pictures are of everything else
+  const asBefore = new CSSStyleSheet();
+  asBefore.replaceSync("#plain { display: none !important; } ha-tile-info { --primary-text-color: inherit !important; text-shadow: inherit !important; }");
   const attachShadow = Element.prototype.attachShadow;
   Element.prototype.attachShadow = function (init) {
     const root = attachShadow.call(this, init);
-    root.adoptedStyleSheets = [still];
+    root.adoptedStyleSheets = [still, asBefore];
     return root;
   };
 </script>
@@ -40,6 +44,7 @@
       card.hass = makeHass({}, hass);
       cell.append(card);
       document.body.append(cell);
+      card.shadowRoot.adoptedStyleSheets = [...card.shadowRoot.adoptedStyleSheets, asBefore];
     });
   });
 </script>

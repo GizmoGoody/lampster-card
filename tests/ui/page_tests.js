@@ -104,6 +104,18 @@
     await show(stub);
   });
 
+  test("S-6 plain area: as wide as the title and state, and it follows them", async () => {
+    const card = await show({ entity: lamp, name: "Lamp", style: { finish: "artsy_red" } });
+    // Where the area is full, from left to right
+    const full = () => [...(card.shadowRoot.getElementById("plain").style.maskImage.split("linear-gradient")[1] ?? "").matchAll(/rgb\(0, 0, 0\) (-?[\d.]+)px/g)].map(([, at]) => Number(at));
+    expect(getComputedStyle(card.shadowRoot.getElementById("plain")).display === "block", "it is not shown");
+    const short = await until(() => full().length === 2 && full(), "the area");
+    const text = getComputedStyle(await until(() => deep(tileOf(card), "ha-tile-info")[0]?.shadowRoot.querySelector(".secondary"), "the state")).color;
+    expect(text === "rgb(244, 244, 244)", `the state's color (${text})`);
+    card.setConfig({ type: "custom:lampster-card", entity: lamp, name: "A longer name for this lamp", style: { finish: "artsy_red" } });
+    await until(() => full()[1] > short[1] + 40, "the area to follow the title");
+  });
+
   test("N-1 fasteners: drawn all around the card", async () => {
     const card = await show({ entity: lamp, fasteners: { spacing: 8 } });
     await until(() => card.shadowRoot.querySelectorAll("#fasteners use").length === 18, "18 fasteners");
@@ -245,15 +257,17 @@
   const styles = ["none", "polished", "brushed", "rusted", "painted", ...colors("army", ["black", "blue", "gold", "green", "red", "white"]),
     ...colors("artsy", ["black", "gold", "green", "red", "white"]), ...colors("color", ["black", "blue", "gold", "green", "red"])];
   const inline = { features: feature("light-brightness") }; // the gallery shows every card expanded
-  // Texts below 4.5:1, as they have been since v1.0.0: left out only until the
-  // owner has decided on their colors
+  // The title and state on these stay just below 4.5:1: the finish's color is
+  // never shifted (the owner's decision of 2026-12-31)
+  const decided = { unmeasured: { selector: "ha-tile-info", reason: "the finish's own color, decided by the owner" } };
+  const below = ["painted", "army_green", "artsy_red", "color_red"];
+  // The effect menu's text, below 4.5:1 since v1.0.0, until the owner has decided
   const undecided = (selector) => ({ unmeasured: { selector, reason: "below 4.5:1 since v1.0.0, to be decided by the owner" } });
-  const low = ["rusted", "painted", "army_blue", "army_green", "army_red", "artsy_black", "artsy_green", "artsy_red", "color_blue", "color_green", "color_red"];
   gallery(() => [
-    ...styles.map((style) => ({ name: style, config: { entity: lamp, style: { finish: style }, ...inline }, ...(low.includes(style) ? undecided("ha-tile-info") : {}) })),
+    ...styles.map((style) => ({ name: style, config: { entity: lamp, style: { finish: style }, ...inline }, ...(below.includes(style) ? decided : {}) })),
     ...["polished", "army_black", "artsy_white"].flatMap((style) => ["match", "flat", "console"].map((features_style) =>
       ({ name: `${style}, ${features_style}, all features`, config: { ...large, style: { finish: style }, features_options: { style: features_style } }, ...(style === "polished" && features_style === "console" ? undecided("hui-card-features") : {}) }))),
-    { name: "white light", config: { ...large, entity: "light.lampster_white", style: { finish: "rusted" } }, ...undecided("ha-tile-info") },
+    { name: "white light", config: { ...large, entity: "light.lampster_white", style: { finish: "rusted" } } },
     { name: "off", config: { ...large, entity: "light.lampster_off", style: { finish: "color_red" } }, ...undecided("ha-tile-info, hui-card-features") },
     { name: "unavailable", config: { entity: "light.lampster_gone", style: { finish: "brushed" }, ...inline } },
   ]);

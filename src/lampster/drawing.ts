@@ -1,6 +1,6 @@
 // What a style looks like: backgrounds, textures and patterns
-import { luma, shade } from "./colors";
-import { ARMY, ARTSY, COLOR, SPLATTER } from "./styles";
+import { contrast, luma, shade } from "./colors";
+import { ARMY, ARTSY, COLOR, PLAIN_TITLE, SPLATTER } from "./styles";
 
 /** The pattern of a style that is drawn with one, when none is set. */
 export const DEFAULT_PATTERN = 17;
@@ -16,9 +16,20 @@ export interface Look {
   metal: string;
   /** A light style gets dark text, a dark one light text; the theme's own tile keeps its text. */
   tone: "light" | "dark" | null;
+  /** The plain area behind the title and state, and the color of their text. */
+  title?: { color: string; text: string; shadow: string };
   /** The theme's own tile card: no style is drawn. */
   theme?: boolean;
 }
+
+/** The text on a light and on a dark style, as in the card's CSS. */
+const TEXT = {
+  light: { text: "#1d2126", shadow: "0 1px 0 rgba(255, 255, 255, .5)" },
+  dark: { text: "#f4f4f4", shadow: "0 1px 2px rgba(0, 0, 0, .8)" },
+};
+/** Dark or light text, whichever reads better on a color. */
+export const textOn = (color: string): (typeof TEXT)["light"] =>
+  contrast(TEXT.light.text, color) > contrast(TEXT.dark.text, color) ? TEXT.light : TEXT.dark;
 
 // Seeded random, so a pattern number always draws the same pattern
 const rng = (seed: number) => (): number => (seed = (seed * 16807 + 1) % 2147483647) / 2147483647;
@@ -110,6 +121,7 @@ export function drawStyle(config: { finish: string; pattern?: number }, paint: s
   const seed = config.pattern ?? DEFAULT_PATTERN;
   const rect = (attrs: string) => `<rect width="100%" height="100%" ${attrs}/>`;
   const tone = (color: string) => (luma(color) > 0.6 ? "light" : "dark");
+  const title = (color: string) => (PLAIN_TITLE.includes(finish) ? { color, ...textOn(color) } : undefined);
   if (finish === "none") {
     // The theme's own tile card: only the head and the fasteners are drawn
     return { bg: "none", svg: "", housing: paint, metal: paint, tone: null, theme: true };
@@ -129,7 +141,7 @@ export function drawStyle(config: { finish: string; pattern?: number }, paint: s
     };
   }
   if (finish === "painted") {
-    return { bg: `${sheen(config.pattern, POLISH, 0.5)}, linear-gradient(180deg, ${shade(paint, 1.3)}, ${paint} 55%, ${shade(paint, 0.72)})`, svg: "", housing: paint, metal: paint, tone: tone(paint) };
+    return { bg: `${sheen(config.pattern, POLISH, 0.5)}, linear-gradient(180deg, ${shade(paint, 1.3)}, ${paint} 55%, ${shade(paint, 0.72)})`, svg: "", housing: paint, metal: paint, tone: tone(paint), title: title(paint) };
   }
   if (finish === "rusted") {
     // Gray metal with heavy rust in patches and a lighter, speckled stain
@@ -147,19 +159,19 @@ export function drawStyle(config: { finish: string; pattern?: number }, paint: s
             ${use("mottleDark")}
             <g mask="url(#${p}L)">${rect('fill="#b0602a" opacity=".5"')}${use("specks")}</g>
             <g mask="url(#${p}H)">${rect('fill="#6a2e12"')}${use("rustBlotch")}${use("rustScale")}${use("rustGrain")}${use("rustPits")}</g>`,
-      housing: "#b3aaa2", metal: "#b0a294", tone: "light",
+      housing: "#b3aaa2", metal: "#b0a294", tone: "light", title: title("#9da2a7"), // the middle of the bare metal
     };
   }
   const [group, c] = finish.split("_");
   if (group === "color") {  // glossy solid paint
     const color = COLOR[c];
-    return { bg: `${sheen(config.pattern, GLOSS, 0.24)}, linear-gradient(180deg, ${shade(color, 1.25)}, ${color} 50%, ${shade(color, 0.65)})`, svg: "", housing: color, metal: color, tone: tone(color) };
+    return { bg: `${sheen(config.pattern, GLOSS, 0.24)}, linear-gradient(180deg, ${shade(color, 1.25)}, ${color} 50%, ${shade(color, 0.65)})`, svg: "", housing: color, metal: color, tone: tone(color), title: title(color) };
   }
   if (group === "artsy") {  // paint splatter
     const color = ARTSY[c];
     return {
       bg: `linear-gradient(180deg, ${shade(color, 1.15)}, ${color} 55%, ${shade(color, 0.8)})`,
-      svg: splatter(SPLATTER[c], W, H, seed + c.length), gloss: true, housing: color, metal: color, tone: tone(color),
+      svg: splatter(SPLATTER[c], W, H, seed + c.length), gloss: true, housing: color, metal: color, tone: tone(color), title: title(color),
     };
   }
   // Army: worn paint showing rust (near-black on Army Red) in patches and
@@ -183,6 +195,6 @@ export function drawStyle(config: { finish: string; pattern?: number }, paint: s
           <polygon points="${points}" fill="${star}" opacity=".85"/>
           ${rect(`filter="url(#${p}wear)"`)}
           ${rect(`filter="url(#${p}edge)" mask="url(#${p}edgeMask)"`)}`,
-    gloss: true, housing: color, metal: color, tone: tone(color),
+    gloss: true, housing: color, metal: color, tone: tone(color), title: title(color),
   };
 }
