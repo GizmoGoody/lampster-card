@@ -29,7 +29,7 @@
   runChecks(async () => {
     const card = addCard("loaded later", { style: "army_blue", features: features("light-brightness") });
     check("C-4 loading", !loaded && !tileOf(card), "the tile card is not loaded yet");
-    check("C-5 size", same(card.getGridOptions(), { columns: 6, rows: "auto", min_columns: 6 }) && card.getCardSize() === 2, "its size is estimated until then");
+    check("C-5 size", same(card.getGridOptions(), { columns: 12, rows: "auto", min_columns: 12 }) && card.getCardSize() === 2, "its size is estimated until then");
     check("C-4 loading", await until(() => tileOf(card)), "the card loads it, and shows it");
     await checkLooks();
   });

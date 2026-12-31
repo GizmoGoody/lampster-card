@@ -4,7 +4,7 @@ Every behavior has an ID, and each check starts with the ID it covers:
 
 - **unit**: `tests/unit/`, run by Vitest.
 - **browser**: `tests/browser/<page>.html`, run by the card package's runner on stand-ins for Home Assistant's elements (`stand-ins.js`). `looks.js` checks every card a page draws. The pages editor and standard run on the package's own stand-ins, with the lamps in `lampster.js`.
-- **pictures**: `tests/pictures/`. Every finish and option, saved as v1.0.0 saved them, is drawn by this build and by v1.0.0, on a dark and a light page. So they test the conversion (O-1) too. No pixel may differ. A picture counts only once the same one was drawn twice in a row, because the browser can take one before the last controls are painted. The pictures are drawn without transitions, because a key that is still pressing in is drawn a little differently each time.
+- **pictures**: `tests/pictures/`. Every finish and option, saved as v1.0.0 saved them, is drawn by this build and by v1.0.0, on a dark and a light page. So they test the conversion (O-1) too. No pixel may differ. Features style and the features' position are always given, as their defaults changed since v1.0.0. A picture counts only once the same one was drawn twice in a row, because the browser can take one before the last controls are painted. The pictures are drawn without transitions, because a key that is still pressing in is drawn a little differently each time.
 - **real HA**: `tests/ui/page_tests.js`, run by the card package's `card-ui.yml` on the newest Home Assistant, with a stand-in for the integration that adds the lamps in `tests/ui/devices.json`. It takes the package's standard tests too. A test's name starts with the IDs it covers: C-1 to C-3, C-5, C-6, N-1, P-1, P-3 to P-7, T-1, T-2, E-1 to E-3, E-6, E-8, E-10, B-1, V-6, V-8, V-11, O-1, O-3 and O-4. These tests fail when an update of Home Assistant renames the parts of its controls that the console look changes. The gallery shows every style, and its pictures can be compared with an earlier version (Actions > Real Home Assistant > Run workflow, with a baseline).
 
 The card package's standard checks (STD-1 to STD-12) run on the page standard. STD-12 is left out: the card has no keys of its own.
@@ -47,6 +47,7 @@ The card package's standard checks (STD-1 to STD-12) run on the page standard. S
 
 | ID | Behavior | Tested by |
 | --- | --- | --- |
+| P-0 | Features style is Console by default | unit, features, real HA |
 | P-1 | Match: the features are on the style itself, with Home Assistant's look. Always so with None | styles, features, pictures |
 | P-2 | Flat and Console: rust, wear and splatter are kept off the features. The style shows between the color favorites | styles, features, pictures |
 | P-3 | Console: a channel around each feature and each color favorite, with an even gap and concentric corners, also on a scaled card (the editor's preview) and with a pill-shaped theme | features, pictures |
@@ -96,7 +97,7 @@ The card package's standard checks (STD-1 to STD-12) run on the page standard. S
 | V-8 | Show in the compact view: a switch for each feature, in the Views section, with Home Assistant's name for the feature. It is saved in the feature (`views.compact`), and Home Assistant's editor keeps it. All are off at first | editor, unit, real HA |
 | V-9 | While the dashboard is edited, the card starts expanded, and the dashboard's view is kept | views |
 | V-10 | While the dashboard is edited, a card that can show its compact view, and has features but none for it, says how to turn one on. One note, together with O-4's | views, unit |
-| V-11 | The height follows the view. With a feature beside the name, the card has the section's full width in every view | views, real HA |
+| V-11 | The height follows the view. The features sit beside the name (`features_position: inline`, the default), and the card then has the section's full width in every view. With `bottom`, or a vertical card, it has the tile card's own columns | views, unit, real HA |
 
 ## Connection badge
 
@@ -118,8 +119,8 @@ Temporary, with `src/card/convert.ts`: to remove about 3 months after the releas
 
 | ID | Behavior | Tested by |
 | --- | --- | --- |
-| O-1 | A card with v1.0.0's options is drawn as v1.0.0 drew it, for every finish | card, unit, pictures |
+| O-1 | A card with v1.0.0's options is drawn as v1.0.0 drew it, for every finish. What the card did not save has the defaults of now | card, unit, pictures |
 | O-2 | An option already in its group wins over the old one | unit |
-| O-3 | The editor moves the old options to their groups, without those at their defaults, for the person to save | editor, unit |
+| O-3 | The editor moves the old options to their groups, without those at their defaults, for the person to save. A saved Match style is kept, as it is no longer the default | editor, unit |
 | O-4 | While the dashboard is edited, a note above such a card says how to save it | card |
 | O-5 | What v1.0.0 read another way becomes the option that draws the same: a pattern that is not a whole number above 0, a color that cannot be read, a spacing written as text | card, unit, pictures |

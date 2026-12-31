@@ -32,7 +32,7 @@
 
     const card = addCard("own options", { style: "rusted", paint_color: "teal", head_color: "match", pattern: 5, features_style: "flat", fasteners: { type: "hex" }, icon: "mdi:lamp", color: "red", tap_action: { action: "none" } });
     await wait(400);
-    check("C-1 tile", same(tileOf(card).config, { type: "tile", entity: "light.the_lampster", show_entity_picture: true, icon: "mdi:lamp", color: "red", tap_action: { action: "none" }, icon_tap_action: { action: "toggle" }, double_tap_action: { action: "fire-dom-event", gizmogoody_action: "view-expanded" } }), "the tile card gets every other option, and none of the card's own");
+    check("C-1 tile", same(tileOf(card).config, { features_position: "inline", type: "tile", entity: "light.the_lampster", show_entity_picture: true, icon: "mdi:lamp", color: "red", tap_action: { action: "none" }, icon_tap_action: { action: "toggle" }, double_tap_action: { action: "fire-dom-event", gizmogoody_action: "view-expanded" } }), "the tile card gets every other option, and none of the card's own");
 
     // The lens
     const lens = () => headOf(card);
@@ -49,7 +49,7 @@
     check("C-3 state", card.hass.states["light.the_lampster"].attributes.entity_picture === undefined, "Home Assistant's own state is not changed");
 
     // Size, and the dashboard's properties
-    check("C-5 size", same(card.getGridOptions(), { columns: 6, rows: "auto" }), "the tile card's grid options, with a height that follows the view");
+    check("C-5 size", same(card.getGridOptions(), { columns: 6, rows: "auto" }), "without features, the tile card's grid options, with a height that follows the view");
     card.preview = true;
     card.layout = "grid";
     check("C-5 dashboard", tileOf(card).preview === true && tileOf(card).layout === "grid", "preview and layout go to the tile card");

@@ -7,9 +7,8 @@
   const lamp = "light.lampster";
   const feature = (...types) => types.map((type) => ({ type }));
   const all = feature("light-brightness", "light-color-temp", "light-color-favorites", "light-effect", "toggle");
-  const large = { entity: lamp, features: all, features_position: "inline", views: { card_load: "expanded" } };
-  const consoleStyle = { features_options: { style: "console" } };
-  const inConsole = { ...large, ...consoleStyle };
+  // With the card's defaults: Console, and the features beside the name
+  const large = { entity: lamp, features: all, views: { card_load: "expanded" } };
   const head = (card) => decodeURIComponent(deep(deep(tileOf(card), "ha-tile-icon")[0], "img")[0]?.src ?? "");
   const channels = (card) => [...card.shadowRoot.querySelectorAll("#channels .channel")];
   // The parts of Home Assistant's controls the console look changes
@@ -111,7 +110,7 @@
   });
 
   test("P-3 console: a channel around each control, following its corners", async () => {
-    const card = await show(inConsole);
+    const card = await show(large);
     const { brightness, temperature, keys, toggle } = await controls(card);
     await until(() => channels(card).length === 4 + keys.length, `a channel for each feature and color favorite (${channels(card).length} for ${4 + keys.length})`);
     await sleep(1500);
@@ -129,13 +128,13 @@
 
   // These fail when a Home Assistant update renames the parts the card styles
   test("P-4 console: the brightness slider's bar is slatted", async () => {
-    const { brightness } = await controls(await show(inConsole));
+    const { brightness } = await controls(await show(large));
     await until(() => getComputedStyle(part(brightness, ".slider .slider-track-bar")).backgroundImage.includes("repeating-linear-gradient"), "the slats");
     expect(getComputedStyle(part(brightness, ".slider .slider-track-background")).opacity === "0", "the unused part does not show the channel's floor");
   });
 
   test("P-5 console: the color temperature marker is a round loupe in a bezel", async () => {
-    const { temperature } = await controls(await show({ ...inConsole, entity: "light.lampster_white" }));
+    const { temperature } = await controls(await show({ ...large, entity: "light.lampster_white" }));
     const cursor = await until(() => temperature.shadowRoot.querySelector(".slider .slider-track-cursor"), "the marker");
     await until(() => getComputedStyle(cursor).backgroundImage.includes("conic-gradient"), "the bezel");
     const r = cursor.getBoundingClientRect();
@@ -143,18 +142,18 @@
   });
 
   test("P-6 console: the color favorites are keys", async () => {
-    const { keys } = await controls(await show(inConsole));
+    const { keys } = await controls(await show(large));
     await until(() => keys.every((key) => getComputedStyle(part(key, "button")).boxShadow.includes("inset")), "raised keys");
   });
 
   test("P-7 console: the toggle is a slide", async () => {
-    const { toggle } = await controls(await show(inConsole));
+    const { toggle } = await controls(await show(large));
     await until(() => getComputedStyle(part(toggle, ".switch .button")).backgroundImage.includes("linear-gradient"), "the beveled tab");
     expect(getComputedStyle(part(toggle, ".switch .background")).opacity === "0", "the toggle's own background still shows");
   });
 
   test("P-1 match: the controls keep Home Assistant's look", async () => {
-    const card = await show(large);
+    const card = await show({ ...large, features_options: { style: "match" } });
     const { brightness, keys, toggle } = await controls(card);
     await sleep(300);
     expect(!channels(card).length, "there are channels");
@@ -231,31 +230,31 @@
 
   // Temporary, see src/card/convert.ts
   test("O-1, O-3, O-4 options as v1.0.0 saved them: drawn, noted while the dashboard is edited, and converted by the editor", async () => {
-    const old = { entity: lamp, style: "army_green", head_color: "match", pattern: 42, features_style: "console", fasteners: { type: "rivets", color: "match", spacing: 4 } };
+    const old = { entity: lamp, style: "army_green", head_color: "match", pattern: 42, features_style: "match", fasteners: { type: "rivets", color: "match", spacing: 4 } };
     const card = await show(old);
     await until(() => card.shadowRoot.querySelectorAll("#fasteners use").length, "the card to be drawn");
     card.preview = true;
     const alert = await until(() => card.shadowRoot.querySelector("ha-alert"), "the note");
     await until(() => alert.shadowRoot && alert.getBoundingClientRect().height > 20, "Home Assistant's alert");
     const { saved } = await editorFor(old);
-    expectEqual(saved.at(-1), { type: "custom:lampster-card", entity: lamp, style: { finish: "army_green", pattern: 42 }, features_options: { style: "console" } }, "the options for Save");
+    expectEqual(saved.at(-1), { type: "custom:lampster-card", entity: lamp, style: { finish: "army_green", pattern: 42 }, features_options: { style: "match" } }, "the options for Save");
   });
 
   // Every style, and the controls with every features style
   const colors = (group, names) => names.map((name) => `${group}_${name}`);
   const styles = ["none", "polished", "brushed", "rusted", "painted", ...colors("army", ["black", "blue", "gold", "green", "red", "white"]),
     ...colors("artsy", ["black", "gold", "green", "red", "white"]), ...colors("color", ["black", "blue", "gold", "green", "red"])];
-  const inline = { features: feature("light-brightness"), features_position: "inline" }; // the gallery shows every card expanded
+  const inline = { features: feature("light-brightness") }; // the gallery shows every card expanded
   // Texts below 4.5:1, as they have been since v1.0.0: left out only until the
   // owner has decided on their colors
   const undecided = (selector) => ({ unmeasured: { selector, reason: "below 4.5:1 since v1.0.0, to be decided by the owner" } });
   const low = ["rusted", "painted", "army_blue", "army_green", "army_red", "artsy_black", "artsy_green", "artsy_red", "color_blue", "color_green", "color_red"];
   gallery(() => [
-    ...styles.map((style) => ({ name: style, config: { entity: lamp, style: { finish: style }, ...consoleStyle, ...inline }, ...(low.includes(style) ? undecided("ha-tile-info") : {}) })),
+    ...styles.map((style) => ({ name: style, config: { entity: lamp, style: { finish: style }, ...inline }, ...(low.includes(style) ? undecided("ha-tile-info") : {}) })),
     ...["polished", "army_black", "artsy_white"].flatMap((style) => ["match", "flat", "console"].map((features_style) =>
       ({ name: `${style}, ${features_style}, all features`, config: { ...large, style: { finish: style }, features_options: { style: features_style } }, ...(style === "polished" && features_style === "console" ? undecided("hui-card-features") : {}) }))),
-    { name: "white light", config: { ...inConsole, entity: "light.lampster_white", style: { finish: "rusted" } }, ...undecided("ha-tile-info") },
-    { name: "off", config: { ...inConsole, entity: "light.lampster_off", style: { finish: "color_red" } }, ...undecided("ha-tile-info, hui-card-features") },
+    { name: "white light", config: { ...large, entity: "light.lampster_white", style: { finish: "rusted" } }, ...undecided("ha-tile-info") },
+    { name: "off", config: { ...large, entity: "light.lampster_off", style: { finish: "color_red" } }, ...undecided("ha-tile-info, hui-card-features") },
     { name: "unavailable", config: { entity: "light.lampster_gone", style: { finish: "brushed" }, ...inline } },
   ]);
 })();

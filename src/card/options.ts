@@ -48,7 +48,7 @@ export const GROUPS: OptionGroups = {
     color: { default: MATCH, needs: fastened },
     spacing: { choices: SPACINGS, default: 4, needs: fastened },
   },
-  features_options: { style: { ...featuresStyleOption, default: "match", needs: (c) => finishIn(c) !== "none" } },
+  features_options: { style: { ...featuresStyleOption, needs: (c) => finishIn(c) !== "none" } },
   badges: { connection: connectionBadgeOption },
   views: { card_load: cardLoadOption },
 };
@@ -119,9 +119,15 @@ export function settings(config: Config): Settings {
   };
 }
 
-/** The tile card's part of the configuration: the card's own options left out, the head as its picture. */
+// The features sit beside the name, and the card then has the section's full width
+const TILE_DEFAULTS: Config = { features_position: "inline" };
+/** Whether the card takes the section's full width, in every view: with features beside its name. */
+export const fullWidth = (config: Config): boolean =>
+  (config.features_position ?? TILE_DEFAULTS.features_position) === "inline" && !config.vertical && featuresOf(config).length > 0;
+
+/** The tile card's part of the configuration: the card's own options left out, the card's defaults, the head as its picture. */
 export function tileConfig(config: Config): Config {
-  const tile: Config = { ...config, type: "tile", show_entity_picture: true };
+  const tile: Config = { ...TILE_DEFAULTS, ...config, type: "tile", show_entity_picture: true };
   for (const key of OWN_KEYS) delete tile[key];
   return tile;
 }
@@ -146,7 +152,7 @@ export function innerTileConfig(config: Config, view: View): Config {
  * painted.
  */
 export function minimal(config: Config): Config {
-  const out = minimalTile(minimalInteractions(minimalOptions(config, GROUPS), INTERACTIONS));
+  const out = minimalTile(minimalInteractions(minimalOptions(config, GROUPS), INTERACTIONS), TILE_DEFAULTS);
   if (Array.isArray(out.features)) out.features = out.features.map((f: Config) => (isGroup(f?.views) && !inCompact(f) ? setCompact(f, false) : f));
   return out;
 }

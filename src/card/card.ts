@@ -38,7 +38,7 @@ import {
 import { convert, CONVERTED } from "./convert";
 import { cardNotice, noticeStyles } from "./notice";
 import {
-  cardLoadOf, checkConfig, compactNote, connectionBadgeOf, featuresOf, innerTileConfig, INTERACTIONS, MATCH, PREVIEW_VIEW, settings, viewChanges, type Settings,
+  cardLoadOf, checkConfig, compactNote, connectionBadgeOf, fullWidth, innerTileConfig, INTERACTIONS, MATCH, PREVIEW_VIEW, settings, viewChanges, type Settings,
 } from "./options";
 import { cardStyles } from "./styles";
 
@@ -226,8 +226,7 @@ export class LampsterCard extends LitElement {
   getGridOptions(): Config {
     const options: Config = { ...(this._tile?.getGridOptions?.() ?? { columns: 6, min_columns: 6 }), rows: "auto" };
     delete options.min_rows;
-    const config = this._config;
-    if (config?.features_position === "inline" && !config.vertical && featuresOf(config).length) options.columns = options.min_columns = 12;
+    if (this._config && fullWidth(this._config)) options.columns = options.min_columns = 12;
     return options;
   }
 

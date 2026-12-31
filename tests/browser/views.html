@@ -27,7 +27,7 @@
     const fasteners = (card) => card.shadowRoot.querySelectorAll("#fasteners use").length;
 
     // When it loads, and that the lamp does not change the view
-    let card = await add("collapsed", {});
+    let card = await add("collapsed", { features_position: "bottom" });
     check("V-1 loads", count(card) === 0, "collapsed when it loads");
     for (const state of ["off", "on", "unavailable", "on"]) { card.hass = makeHass({ [LAMP]: state }); await wait(20); }
     check("V-1 loads", count(card) === 0, "the lamp's state does not change the view");
@@ -91,7 +91,7 @@
     // Size: the full width in every view with a feature beside the name, as the tile card has it expanded
     for (const card_load of ["collapsed", "expanded"]) {
       const options = async (config) => { localStorage.clear(); return (await add("size", { views: { card_load }, ...config })).getGridOptions(); };
-      const inline = await options({ features_position: "inline" }), below = await options({}), vertical = await options({ features_position: "inline", vertical: true });
+      const inline = await options({}), below = await options({ features_position: "bottom" }), vertical = await options({ vertical: true });
       check("V-11 size", inline.columns === 12 && inline.min_columns === 12 && below.columns === 6 && vertical.columns === 6 && [inline, below, vertical].every((o) => o.rows === "auto" && !("min_rows" in o)), `${card_load}: ${JSON.stringify([inline, below, vertical])}`);
     }
 
