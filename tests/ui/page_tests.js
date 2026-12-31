@@ -116,6 +116,20 @@
     await until(() => full()[1] > short[1] + 40, "the area to follow the title");
   });
 
+  test("S-7 effect menu: on a plain area on Polished and Rusted, and in no other finish", async () => {
+    for (const [finish, features_style, color] of [["polished", "console", "rgb(149, 154, 159)"], ["rusted", "console", "rgb(157, 162, 167)"], ["rusted", "match", "rgb(157, 162, 167)"], ["brushed", "console"]]) {
+      const card = await show({ ...large, style: { finish }, features_options: { style: features_style } });
+      const menu = await until(() => deep(tileOf(card), "ha-control-select-menu")[0], "the effect menu");
+      await sleep(1500);
+      const r = menu.getBoundingClientRect(), [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+      const found = [...card.shadowRoot.querySelectorAll("#channels > div")].filter((el) => {
+        const at = el.getBoundingClientRect();
+        return at.left < x && at.right > x && at.top < y && at.bottom > y && getComputedStyle(el).backgroundImage === "none";
+      }).map((el) => getComputedStyle(el).backgroundColor);
+      expectEqual(found, color ? [color] : [], `the area on ${finish} with ${features_style}`);
+    }
+  });
+
   test("N-1 fasteners: drawn all around the card", async () => {
     const card = await show({ entity: lamp, fasteners: { spacing: 8 } });
     await until(() => card.shadowRoot.querySelectorAll("#fasteners use").length === 18, "18 fasteners");
@@ -265,8 +279,8 @@
   const undecided = (selector) => ({ unmeasured: { selector, reason: "below 4.5:1 since v1.0.0, to be decided by the owner" } });
   gallery(() => [
     ...styles.map((style) => ({ name: style, config: { entity: lamp, style: { finish: style }, ...inline }, ...(below.includes(style) ? decided : {}) })),
-    ...["polished", "army_black", "artsy_white"].flatMap((style) => ["match", "flat", "console"].map((features_style) =>
-      ({ name: `${style}, ${features_style}, all features`, config: { ...large, style: { finish: style }, features_options: { style: features_style } }, ...(style === "polished" && features_style === "console" ? undecided("hui-card-features") : {}) }))),
+    ...["polished", "rusted", "army_black", "artsy_white"].flatMap((style) => ["match", "flat", "console"].map((features_style) =>
+      ({ name: `${style}, ${features_style}, all features`, config: { ...large, style: { finish: style }, features_options: { style: features_style } } }))),
     { name: "white light", config: { ...large, entity: "light.lampster_white", style: { finish: "rusted" } } },
     { name: "off", config: { ...large, entity: "light.lampster_off", style: { finish: "color_red" } }, ...undecided("ha-tile-info, hui-card-features") },
     { name: "unavailable", config: { entity: "light.lampster_gone", style: { finish: "brushed" }, ...inline } },

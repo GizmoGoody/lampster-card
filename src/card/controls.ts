@@ -14,6 +14,8 @@ export interface Area extends Box {
   radius: number;
   /** A toggle. */
   slide?: boolean;
+  /** A menu, whose text can have a plain area behind it. */
+  menu?: boolean;
 }
 
 /** Where the tile card's icon and controls are, in the card's own pixels. */
@@ -25,6 +27,7 @@ export interface Controls {
   sliders: HTMLElement[];
   swatches: HTMLElement[];
   switches: HTMLElement[];
+  menus: HTMLElement[];
 }
 
 // Elements matching a selector, looking inside shadow roots (a few levels deep)
@@ -195,6 +198,20 @@ export function styleControl(control: HTMLElement, attribute: string, on: boolea
   }
   if (!root.adoptedStyleSheets.includes(controlSheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, controlSheet];
   control.toggleAttribute(attribute, on);
+}
+
+/**
+ * A menu on a plain area: the text color that reads best on it. In a console
+ * the area shows as it is, without Home Assistant's shade over it, as the
+ * other controls show their channel's floor.
+ */
+export function styleMenu(menu: HTMLElement, plain: { text: string; shadow: string } | undefined, inConsole: boolean): void {
+  for (const [property, value] of [
+    ["--primary-text-color", plain?.text], ["text-shadow", plain?.shadow], ["--control-select-menu-background-opacity", plain && inConsole ? "0" : undefined],
+  ] as const) {
+    if (value) menu.style.setProperty(property, value);
+    else menu.style.removeProperty(property);
+  }
 }
 
 // The measured layout as text, to tell whether it moved: positions and

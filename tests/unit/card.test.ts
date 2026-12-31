@@ -36,6 +36,13 @@ describe("S-6 the title and state's plain area", () => {
     expect(title).toMatchObject({ color, text: text === "dark" ? "#1d2126" : "#f4f4f4" });
     expect(contrast(title!.text, title!.color)).toBeCloseTo(least, 1);
   });
+  it("the effect menu's: Polished and Rusted, both at least 4.5:1", () => {
+    for (const finish of finishes) {
+      const { menu } = drawStyle({ finish }, "#1f6f78", "p", 400, 112);
+      expect(!!menu).toBe(["polished", "rusted"].includes(finish));
+      if (menu) expect(contrast(menu.text, menu.color)).toBeGreaterThan(4.5);
+    }
+  });
   it("follows the paint", () => {
     const text = (paint: string) => drawStyle({ finish: "painted" }, paint, "p", 400, 112).title;
     expect(text("#009688")).toMatchObject({ color: "#009688", text: "#1d2126" });

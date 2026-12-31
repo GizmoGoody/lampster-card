@@ -1,9 +1,16 @@
 // What a style looks like: backgrounds, textures and patterns
 import { contrast, luma, shade } from "./colors";
-import { ARMY, ARTSY, COLOR, PLAIN_TITLE, SPLATTER } from "./styles";
+import { ARMY, ARTSY, COLOR, PLAIN_MENU, PLAIN_TITLE, SPLATTER } from "./styles";
 
 /** The pattern of a style that is drawn with one, when none is set. */
 export const DEFAULT_PATTERN = 17;
+
+/** A plain area in the finish's own color, with the text that reads best on it. */
+export interface Plain {
+  color: string;
+  text: string;
+  shadow: string;
+}
 
 export interface Look {
   /** The background, in CSS. */
@@ -17,7 +24,9 @@ export interface Look {
   /** A light style gets dark text, a dark one light text; the theme's own tile keeps its text. */
   tone: "light" | "dark" | null;
   /** The plain area behind the title and state, and the color of their text. */
-  title?: { color: string; text: string; shadow: string };
+  title?: Plain;
+  /** The same, for the effect menu. */
+  menu?: Plain;
   /** The theme's own tile card: no style is drawn. */
   theme?: boolean;
 }
@@ -121,7 +130,8 @@ export function drawStyle(config: { finish: string; pattern?: number }, paint: s
   const seed = config.pattern ?? DEFAULT_PATTERN;
   const rect = (attrs: string) => `<rect width="100%" height="100%" ${attrs}/>`;
   const tone = (color: string) => (luma(color) > 0.6 ? "light" : "dark");
-  const title = (color: string) => (PLAIN_TITLE.includes(finish) ? { color, ...textOn(color) } : undefined);
+  const title = (color: string): Plain | undefined => (PLAIN_TITLE.includes(finish) ? { color, ...textOn(color) } : undefined);
+  const menu = (color: string): Plain | undefined => (PLAIN_MENU.includes(finish) ? { color, ...textOn(color) } : undefined);
   if (finish === "none") {
     // The theme's own tile card: only the head and the fasteners are drawn
     return { bg: "none", svg: "", housing: paint, metal: paint, tone: null, theme: true };
@@ -130,7 +140,7 @@ export function drawStyle(config: { finish: string; pattern?: number }, paint: s
     return {
       bg: polishedBackground(config.pattern),
       svg: rect(`filter="url(#${p}mottle)"`) + rect(`filter="url(#${p}mottleDark)"`),
-      housing: "#b4b9be", metal: "#c3c8cc", tone: "light",
+      housing: "#b4b9be", metal: "#c3c8cc", tone: "light", menu: menu("#959a9f"), // the middle of the metal, between its reflections
     };
   }
   if (finish === "brushed") {
@@ -159,7 +169,7 @@ export function drawStyle(config: { finish: string; pattern?: number }, paint: s
             ${use("mottleDark")}
             <g mask="url(#${p}L)">${rect('fill="#b0602a" opacity=".5"')}${use("specks")}</g>
             <g mask="url(#${p}H)">${rect('fill="#6a2e12"')}${use("rustBlotch")}${use("rustScale")}${use("rustGrain")}${use("rustPits")}</g>`,
-      housing: "#b3aaa2", metal: "#b0a294", tone: "light", title: title("#9da2a7"), // the middle of the bare metal
+      housing: "#b3aaa2", metal: "#b0a294", tone: "light", title: title("#9da2a7"), menu: menu("#9da2a7"), // the middle of the bare metal
     };
   }
   const [group, c] = finish.split("_");
