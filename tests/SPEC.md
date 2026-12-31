@@ -33,7 +33,7 @@ The card package's standard checks (STD-1 to STD-12) run on the page standard. S
 | S-4 | Painted takes a theme color's name or any CSS color | styles, pictures |
 | S-5 | The head has the style's color, or its own | styles, pictures |
 | S-6 | Rusted, Painted, Army blue, green and red, Artsy black, green, red and white, and Color blue, green and red: the title and state sit on a plain area in the finish's own color, which fades out around them and is as wide as their text. The text is dark or light, whichever reads better on that color. The color is never shifted to reach 4.5:1, so Painted, Army green, Artsy red and Color red stay just below it, and the real HA test leaves out only their title and state (decided 2026-12-31) | unit, styles, real HA |
-| S-7 | With Console, on every finish but None: the whole effect menu is the finish's own color, without the pattern, the channel's shading or Home Assistant's gray shade. Its text, icon and arrow are dark or light, whichever reads better. The color is never shifted, so the menu on Painted, Army green, Artsy red and Color red stays just below 4.5:1, and the real HA test leaves it out by name (decided 2026-12-31) | unit, real HA |
+| S-7 | With every features style, on every finish but None: the whole effect menu is the finish's own color, without the pattern, the channel's shading or Home Assistant's gray shade. Its text, icon and arrow are dark or light, whichever reads better. The color is never shifted, so the menu on Painted, Army green, Artsy red and Color red stays just below 4.5:1, and the real HA test leaves it out by name (decided 2026-12-31) | unit, real HA |
 
 ## Fasteners
 
@@ -50,7 +50,7 @@ The card package's standard checks (STD-1 to STD-12) run on the page standard. S
 | ID | Behavior | Tested by |
 | --- | --- | --- |
 | P-0 | Features style is Console by default | unit, features, real HA |
-| P-1 | Match: the features are on the style itself, with Home Assistant's look. Always so with None | styles, features, pictures |
+| P-1 | Match: the features are on the style itself, with Home Assistant's look (the effect menu: see S-7). Always so with None | styles, features, pictures |
 | P-2 | Flat and Console: rust, wear and splatter are kept off the features. The style shows between the color favorites | styles, features, pictures |
 | P-3 | Console: a channel around each feature and each color favorite, with an even gap and concentric corners, also on a scaled card (the editor's preview) and with a pill-shaped theme | features, pictures |
 | P-4 | Console: the brightness slider's bar is slatted and ends in a ridge | features, pictures |
