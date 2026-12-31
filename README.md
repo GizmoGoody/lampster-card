@@ -2,7 +2,7 @@
 
 A dashboard card for [The Lampster](https://github.com/yamanote1138/lampster-ha-integration) RGB Bluetooth lamp in Home Assistant. It began as part of [GizmoGoody's fork](https://github.com/GizmoGoody/lampster-ha-integration) of that integration and moved here when the integration's maintainer chose to keep that repository focused on the integration.
 
-![The Lampster card in rusted metal with rivets, a lens, effects and color keys](https://raw.githubusercontent.com/GizmoGoody/lampster-card/main/docs/card.png)
+<img src="https://raw.githubusercontent.com/GizmoGoody/lampster-card/main/docs/card.png" alt="The Lampster card in rusted steel with rivets, a brightness slider, color temperature, color keys and a toggle" width="508">
 
 The card needs the [The Lampster integration](https://github.com/yamanote1138/lampster-ha-integration), which provides the light it controls.
 
@@ -25,6 +25,10 @@ If you used the card that was built into the fork of the integration, remove its
 
 The card is Home Assistant's tile card in a finish of your choice, with The Lampster's head in place of the icon. The light's current color fills the lens. Every tile card option works the same way and appears in the same editor, except **Icon** and **Show entity picture**, because the card shows the head there. Choose the lamp under **Lamp**, above the tile card's options. The features sit beside the name (**Features position**: **Inline**, the default), and the card then takes the section's full width. Choose **Bottom** to put them below the name, at the tile card's own width.
 
+![Ten of the finishes: polished and brushed aluminum, rusted steel, painted, Army green and blue, Artsy white and red, Color gold and green](https://raw.githubusercontent.com/GizmoGoody/lampster-card/main/docs/finishes.png)
+
+On most finishes with a pattern or a sheen, the name and state sit on a plain area in the finish's own color, with dark or light text, whichever reads better on it.
+
 Below the tile card's options, the **The Lampster** section adds:
 
 - **Style**:
@@ -43,6 +47,8 @@ Below the tile card's options, the **The Lampster** section adds:
 - **Badges**: **Connection badge** (see [Connection badge](#connection-badge)).
 - **Views**: **When the card loads**, and **Show in the compact view** for each feature (see [Views](#views)).
 
+<img src="https://raw.githubusercontent.com/GizmoGoody/lampster-card/main/docs/features-style.png" alt="The features styles on rusted steel, from top to bottom: Match style, Flat and Console" width="508">
+
 The color pickers list the theme colors (such as Teal or Amber). For any other color, type it into the picker as a CSS color, such as `#1f6f78`, `rgb(31, 111, 120)` or a color name like `goldenrod`, and select **Custom color**.
 
 On this card, the color temperature slider moves in steps of 100 K, and The Lampster follows it while it is dragged.
@@ -54,6 +60,8 @@ The card has three views, and this browser remembers the view each card was left
 - **Collapsed**: only the title row (name, state and head).
 - **Compact**: the title row and the features that have **Show in the compact view** turned on.
 - **Expanded**: every feature.
+
+<img src="https://raw.githubusercontent.com/GizmoGoody/lampster-card/main/docs/views.png" alt="The three views, from top to bottom: Collapsed, Compact and Expanded" width="508">
 
 A tap opens the compact view and a double tap the expanded view. The same again collapses the card. A tap on the head toggles the lamp. Change these under Interactions: each behavior offers **Toggle lamp**, **Compact view**, **Expanded view** and **Cycle through the views** (collapsed, compact, expanded, and back), or a Home Assistant action. A tap between the features changes no view, and the lamp's state never does.
 
