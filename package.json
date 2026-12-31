@@ -1,6 +1,6 @@
 {
   "name": "lampster-card",
-  "version": "1.0.0",
+  "version": "2.0.0-beta.1",
   "description": "A tile card for The Lampster, in a metal or Lampster finish with fasteners.",
   "private": true,
   "type": "module",
