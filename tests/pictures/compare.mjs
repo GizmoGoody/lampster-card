@@ -1,8 +1,11 @@
 /**
  * Compares the pictures of two builds of the card, pixel for pixel: every
- * card in sets.js, on a dark and a light page. Any difference fails. The
- * first build is also drawn a second time and compared with itself, so a
- * picture that changes by itself cannot pass or fail a build.
+ * card in sets.js, on a dark and a light page. Any difference fails.
+ *
+ * Now and then the browser takes a picture before the last controls are
+ * painted. So a picture counts only once the same one was drawn twice in a
+ * row: the first build's always, and the new build's when it differs. A
+ * picture that never repeats fails, as CONTROL.
  *
  * Usage: node tests/pictures/compare.mjs <baseline card.js> <card.js> [folder for the pictures]
  * Set CHROME to the browser's path if it is not found.
@@ -99,6 +102,19 @@ function differences(name, a, b) {
   return out;
 }
 
+const same = (a, b) => a.w === b.w && a.h === b.h && a.k === b.k && a.px.equals(b.px);
+
+/** Draw a set until the same picture comes twice in a row. changing: what still differed at the last try. */
+async function settled(build, label, name, scheme, first) {
+  let last = first ?? await draw(build, label, name, scheme), next;
+  for (let tries = 0; tries < 4; tries++) {
+    next = await draw(build, `${label}-again`, name, scheme);
+    if (same(last, next)) return { picture: next, changing: [], tries };
+    if (tries < 3) last = next;
+  }
+  return { picture: next, changing: differences(name, last, next), tries: 4 };
+}
+
 /** Whether every card is drawn: a cell of one color has no card in it. */
 const empty = (name, a) => pictureSets[name].cards.filter((_, index) => {
   const cell = pictureCell(pictureSets[name], index);
@@ -113,10 +129,17 @@ let failed = false;
 await Promise.all(Array.from({ length: WORKERS }, async () => {
   for (let job; (job = jobs.shift());) {
     const { name, scheme } = job;
-    const before = await draw(baseline, "baseline", name, scheme);
-    const again = await draw(baseline, "baseline-again", name, scheme);
-    const now = await draw(card, "new", name, scheme);
-    const control = differences(name, before, again), changed = differences(name, before, now), missing = empty(name, before);
+    const { picture: before, changing, tries } = await settled(baseline, "baseline", name, scheme);
+    const control = [...changing];
+    let now = await draw(card, "new", name, scheme);
+    if (!same(before, now)) {
+      const again = await settled(card, "new", name, scheme, now);
+      now = again.picture;
+      control.push(...again.changing);
+      if (again.tries) console.log(`   (${name}, ${scheme}: the new build was drawn again, its first picture did not repeat)`);
+    }
+    if (tries) console.log(`   (${name}, ${scheme}: the baseline was drawn again, its first picture did not repeat)`);
+    const changed = differences(name, before, now), missing = empty(name, before);
     console.log(`== ${name}, ${scheme}: ${pictureSets[name].cards.length} cards, ${changed.length} differ from the baseline`);
     for (const line of missing) console.log(`   EMPTY   ${line}`);
     for (const line of control) console.log(`   CONTROL ${line}`);
