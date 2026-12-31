@@ -5,7 +5,7 @@ Every behavior has an ID, and each check starts with the ID it covers:
 - **unit**: `tests/unit/`, run by Vitest.
 - **browser**: `tests/browser/<page>.html`, run by the card package's runner on stand-ins for Home Assistant's elements (`stand-ins.js`). `looks.js` checks every card a page draws. The pages editor and standard run on the package's own stand-ins, with the lamps in `lampster.js`.
 - **pictures**: `tests/pictures/`. Every finish and option, saved as v1.0.0 saved them, is drawn by this build and by v1.0.0, on a dark and a light page. So they test the conversion (O-1) too. No pixel may differ. v1.0.0 is drawn twice, to show that a picture does not change by itself. The pictures are drawn without transitions, because a key that is still pressing in is drawn a little differently each time.
-- **real HA**: `tests/ui/page_tests.js`, run by the card package's `card-ui.yml` on the newest Home Assistant, with a stand-in for the integration that adds the lamps in `tests/ui/devices.json`. It takes the package's standard tests too. A test's name starts with the IDs it covers: C-1 to C-3, C-5, C-6, N-1, P-1, P-3 to P-7, T-1, T-2, E-1 to E-3, E-6, E-8, E-10, V-6, V-8, V-11, O-1, O-3 and O-4. These tests fail when an update of Home Assistant renames the parts of its controls that the console look changes. The gallery shows every style, and its pictures can be compared with an earlier version (Actions > Real Home Assistant > Run workflow, with a baseline).
+- **real HA**: `tests/ui/page_tests.js`, run by the card package's `card-ui.yml` on the newest Home Assistant, with a stand-in for the integration that adds the lamps in `tests/ui/devices.json`. It takes the package's standard tests too. A test's name starts with the IDs it covers: C-1 to C-3, C-5, C-6, N-1, P-1, P-3 to P-7, T-1, T-2, E-1 to E-3, E-6, E-8, E-10, B-1, V-6, V-8, V-11, O-1, O-3 and O-4. These tests fail when an update of Home Assistant renames the parts of its controls that the console look changes. The gallery shows every style, and its pictures can be compared with an earlier version (Actions > Real Home Assistant > Run workflow, with a baseline).
 
 The card package's standard checks (STD-1 to STD-12) run on the page standard. STD-12 is left out: the card has no keys of its own.
 
@@ -71,7 +71,7 @@ The card package's standard checks (STD-1 to STD-12) run on the page standard. S
 | --- | --- | --- |
 | E-1 | Options at their defaults are left out on every save, and when a card that has them is opened. A saved pattern is always kept: no number is the same as none | editor, unit, standard |
 | E-2 | The tile card's own editor, without Entity, Icon and Show entity picture | editor, standard |
-| E-3 | The Lampster section has Style (Collection, Finish, Paint color with Painted, Head color), Fasteners (type, spacing, color), Features (Features style) and Views | editor |
+| E-3 | The Lampster section has Style (Collection, Finish, Paint color with Painted, Head color), Fasteners (type, spacing, color), Features (Features style), Badges (Connection badge) and Views | editor |
 | E-4 | A new collection starts on its first finish | editor |
 | E-5 | Options the finish does not use are left out, and have no fields | editor, unit |
 | E-6 | Randomize draws a new pattern and names what it changes. Not there with Brushed aluminum and None | editor |
@@ -96,6 +96,20 @@ The card package's standard checks (STD-1 to STD-12) run on the page standard. S
 | V-9 | While the dashboard is edited, the card starts expanded, and the dashboard's view is kept | views |
 | V-10 | While the dashboard is edited, a card that can show its compact view, and has features but none for it, says how to turn one on. One note, together with O-4's | views, unit |
 | V-11 | The height follows the view. With a feature beside the name, the card has the section's full width in every view | views, real HA |
+
+## Connection badge
+
+At the bottom right of the head, from the integration's Connection sensor.
+
+| ID | Behavior | Tested by |
+| --- | --- | --- |
+| B-1 | Connected: Home Assistant holds the connection (`connected`, `standby`). Resting: `disconnected` while the lamp is off. Not connected: `disconnected` while the lamp is on, `failed`, or the light is unavailable | badge, unit, real HA |
+| B-2 | The badge stays as it was during `checking`, `connecting` and `reconnecting`. When there was none yet: Resting while the lamp is off, and Not connected while it is on. Another lamp starts anew | badge, unit |
+| B-3 | The sensor is found through the lamp's device, not by its name | unit |
+| B-4 | Without the sensor, or with it disabled: Not connected while the light is unavailable, and otherwise no badge | unit |
+| B-5 | `badges.connection`: always (the default), only when not connected (Resting does not count as that), or never | badge |
+| B-6 | The Connection badge menu: Show, Show only when not connected, Hide | editor |
+| B-7 | Its halo suits the finish | badge |
 
 ## Options saved by v1.0.0
 

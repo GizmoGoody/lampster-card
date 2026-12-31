@@ -73,6 +73,18 @@
     expect(!deep(tileOf(card), "hui-card-feature").length, "the view changed");
   });
 
+  test("B-1 connection badge: Connected and Not connected, on the head's bottom right", async () => {
+    for (const [entity, label] of [[lamp, "Connected"], ["light.lampster_gone", "Not connected"]]) {
+      const card = await show({ entity });
+      const badge = await until(() => card.shadowRoot.querySelector(".icon-badge[data-placed]"), `the badge of ${entity}`);
+      expect(badge.getAttribute("aria-label") === label, `${entity} says ${badge.getAttribute("aria-label")}`);
+      await until(() => deep(badge, "ha-svg-icon")[0]?.getBoundingClientRect().width > 0, "its icon");
+      const icon = deep(tileOf(card), "ha-tile-icon")[0].getBoundingClientRect(), at = badge.getBoundingClientRect();
+      const [x, y] = [at.left + at.width / 2, at.top + at.height / 2];
+      expect(x > icon.left + icon.width / 2 && x < icon.right && y > icon.top + icon.height / 2 && y < icon.bottom, "it is not at the bottom right of the head");
+    }
+  });
+
   test("V-8 compact switches: named as Home Assistant names the features, and kept by its editor", async () => {
     const { editor, saved, tile, section, form } = await editorFor({ entity: lamp, features: feature("light-brightness", "light-color-favorites") });
     await section("Views");
