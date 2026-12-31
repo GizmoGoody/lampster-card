@@ -28,6 +28,5 @@ jobs:
     uses: GizmoGoody/gizmogoody-card-package/.github/workflows/card-ui.yml@v0.1.0-alpha.17
     with:
       card: lampster-card
-      # For now, on this branch: the detailed test with v1.0.0's pictures
-      level: detailed
-      baseline-ref: 236e9ee
+      level: ${{ inputs.level || 'basic' }}
+      baseline-ref: ${{ inputs.baseline || '' }}
