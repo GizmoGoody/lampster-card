@@ -1,0 +1,161 @@
+{
+  "integration": "lampster",
+  "devices": [
+    {
+      "name": "The Lampster",
+      "identifier": "dev_lampster",
+      "model": "LA-2017B",
+      "entities": {
+        "light.lampster": {
+          "state": "on",
+          "attributes": {
+            "friendly_name": "The Lampster",
+            "supported_color_modes": [
+              "color_temp",
+              "rgb"
+            ],
+            "supported_features": 36,
+            "min_color_temp_kelvin": 2700,
+            "max_color_temp_kelvin": 6500,
+            "effect_list": [
+              "off",
+              "Rainbow",
+              "Breathe"
+            ],
+            "effect": "off",
+            "color_mode": "rgb",
+            "brightness": 150,
+            "color_temp_kelvin": null,
+            "rgb_color": [
+              51,
+              51,
+              255
+            ],
+            "hs_color": [
+              240,
+              80
+            ]
+          }
+        },
+        "sensor.lampster_connection": {
+          "state": "connected",
+          "key": "connection",
+          "category": "diagnostic",
+          "attributes": {
+            "friendly_name": "The Lampster Connection",
+            "device_class": "enum"
+          }
+        }
+      }
+    },
+    {
+      "name": "White lamp",
+      "identifier": "dev_lampster_white",
+      "model": "LA-2017B",
+      "entities": {
+        "light.lampster_white": {
+          "state": "on",
+          "attributes": {
+            "friendly_name": "White lamp",
+            "supported_color_modes": [
+              "color_temp",
+              "rgb"
+            ],
+            "supported_features": 36,
+            "min_color_temp_kelvin": 2700,
+            "max_color_temp_kelvin": 6500,
+            "effect_list": [
+              "off",
+              "Rainbow",
+              "Breathe"
+            ],
+            "effect": "off",
+            "color_mode": "color_temp",
+            "brightness": 200,
+            "color_temp_kelvin": 3500,
+            "rgb_color": [
+              255,
+              196,
+              137
+            ]
+          }
+        },
+        "sensor.lampster_white_connection": {
+          "state": "connected",
+          "key": "connection",
+          "category": "diagnostic",
+          "attributes": {
+            "friendly_name": "White lamp Connection",
+            "device_class": "enum"
+          }
+        }
+      }
+    },
+    {
+      "name": "Resting lamp",
+      "identifier": "dev_lampster_off",
+      "model": "LA-2017B",
+      "entities": {
+        "light.lampster_off": {
+          "state": "off",
+          "attributes": {
+            "friendly_name": "Resting lamp",
+            "supported_color_modes": [
+              "color_temp",
+              "rgb"
+            ],
+            "supported_features": 36,
+            "min_color_temp_kelvin": 2700,
+            "max_color_temp_kelvin": 6500,
+            "effect_list": [
+              "off",
+              "Rainbow",
+              "Breathe"
+            ],
+            "effect": null,
+            "color_mode": null,
+            "brightness": null,
+            "color_temp_kelvin": null,
+            "rgb_color": null
+          }
+        },
+        "sensor.lampster_off_connection": {
+          "state": "disconnected",
+          "key": "connection",
+          "category": "diagnostic",
+          "attributes": {
+            "friendly_name": "Resting lamp Connection",
+            "device_class": "enum"
+          }
+        }
+      }
+    },
+    {
+      "name": "Missing lamp",
+      "identifier": "dev_lampster_gone",
+      "model": "LA-2017B",
+      "entities": {
+        "light.lampster_gone": {
+          "state": "unavailable",
+          "attributes": {
+            "friendly_name": "Missing lamp",
+            "supported_color_modes": [
+              "color_temp",
+              "rgb"
+            ],
+            "supported_features": 36
+          }
+        },
+        "sensor.lampster_gone_connection": {
+          "state": "unavailable",
+          "key": "connection",
+          "category": "diagnostic",
+          "attributes": {
+            "friendly_name": "Missing lamp Connection",
+            "device_class": "enum"
+          }
+        }
+      }
+    }
+  ]
+}
