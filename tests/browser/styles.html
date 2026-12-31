@@ -47,6 +47,7 @@
     addCard("rusted, own head color", { style: "rusted", head_color: "#d4af37", features: brightness }, { head: "#d4af37" });
     addCard("none, head color", { style: "none", head_color: "#ff8800", features: brightness }, { head: "#ff8800" });
     const paint = addCard("painted, a CSS color", { style: "painted", paint_color: "rgb(200, 30, 90)", features: brightness });
+    const long = addCard("a title that is cut off", { style: "artsy_red", features: brightness, features_position: "inline" }, { height: 56, width: 300 });
     const patterns = Object.fromEntries([undefined, 17, 0, -17].map((pattern) => [pattern, addCard(`pattern ${pattern}`, polished({ pattern }))]));
     await checkLooks();
 
@@ -62,6 +63,26 @@
       const light = ["polished", "brushed", "rusted"].includes(style) || /_(gold|white)$/.test(style);
       check(`S-3 ${style}`, style === "none" ? !["#1d2126", "#f4f4f4"].includes(text) : text === (light ? "#1d2126" : "#f4f4f4"), `the text's color (${text || "the theme's"})`);
     }
+    // The plain area behind the title and state
+    const area = (card) => card.shadowRoot.getElementById("plain"), infoOf = (card) => deep(tileOf(card), "ha-tile-info")[0];
+    // Where the area is full, from left to right: the text, and 1 px on each side
+    const full = (card) => [...area(card).style.maskImage.split("linear-gradient")[1].matchAll(/rgb\(0, 0, 0\) (-?[\d.]+)px/g)].map(([, at]) => Number(at));
+    const plain = { rusted: "dark", painted: "light", army_blue: "light", army_green: "dark", army_red: "light", artsy_black: "light", artsy_green: "dark", artsy_red: "light",
+      artsy_white: "dark", color_blue: "light", color_green: "dark", color_red: "light" };
+    for (const [style, [card]] of Object.entries(drawn)) {
+      check(`S-6 ${style}`, !!area(card).style.background === style in plain, style in plain ? "a plain area behind the title and state" : "no plain area");
+      if (!(style in plain)) continue;
+      const text = getComputedStyle(infoOf(card)).color;
+      check(`S-6 ${style}`, text === (plain[style] === "dark" ? "rgb(29, 33, 38)" : "rgb(244, 244, 244)"), `${plain[style]} text on it (${text})`);
+    }
+    const title = infoOf(long), room = title.getBoundingClientRect(), left = long.getBoundingClientRect().left;
+    title.firstChild.data = "Lamp";
+    await wait(200);
+    const short = full(long);
+    title.firstChild.data = "A name that is much longer than the room beside the features";
+    await wait(200);
+    check("S-6 width", short[1] < room.right - left - 20 && Math.abs(full(long)[1] - (room.right - left + 1)) < 1, `the area is as wide as the text, up to its room (${short}; ${full(long)})`);
+
     check("S-4 paint", paint.shadowRoot.getElementById("bg").style.background.includes("rgb(200, 30, 90)"), "Painted takes any CSS color");
     check("S-2 pattern", drawingOf(patterns[undefined]) !== drawingOf(patterns[17]), "no pattern is not the same as pattern 17");
     for (const other of [0, -17]) check("S-2 pattern", drawingOf(patterns[other]) === drawingOf(patterns[17]), `pattern ${other} is drawn as 17`);
