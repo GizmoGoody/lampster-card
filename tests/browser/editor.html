@@ -54,7 +54,7 @@
 
     // The fields, their labels and their help
     await set(base);
-    check("E-3 fields", same(sections(), ["The Lampster", "Style", "Fasteners", "Features", "Views"]), `the sections (${sections().join(", ")})`);
+    check("E-3 fields", same(sections(), ["The Lampster", "Style", "Fasteners", "Features", "Badges", "Views"]), `the sections (${sections().join(", ")})`);
     const fields = (id) => byId(id)?.fields ?? [];
     check("E-3 fields", same(fields("style"), ["collection", "finish", "head_color"]) && same(fields("fasteners"), ["spacing", "color"]) && same(fields("features"), ["style"]), "a metal finish's fields");
     check("E-3 fields", same(["collection", "finish", "head_color"].map((name) => byId("style").label(name)), ["Collection", "Finish", "Head color"])
@@ -71,7 +71,7 @@
     // Every menu's help: what it is for, then only the chosen option's
     for (const finish of ["none", "polished", "brushed", "rusted", "painted", "army_red", "artsy_gold", "color_blue"]) {
       await set({ ...base, style: { finish } });
-      const helped = ["style", "fasteners", "features", "views"].flatMap((id) => fields(id).map((name) => [name, byId(id).helper(name), byId(id).field(name).selector.select?.options ?? []]));
+      const helped = ["style", "fasteners", "features", "badges", "views"].flatMap((id) => fields(id).map((name) => [name, byId(id).helper(name), byId(id).field(name).selector.select?.options ?? []]));
       check(`E-11 help ${finish}`, helped.every(([, text, choices]) => {
         const named = choices.filter((o) => text.includes(`${o.label}: `));
         return /^[A-Z].*?\. [A-Z0-9].*\.$/.test(text) && (!choices.length || named.length === 1);
@@ -97,11 +97,21 @@
     await wait(30);
     check("V-6 menu", same(last(), { ...base, hold_action: { action: "toggle-lamp" } }), `another interaction can toggle the lamp (${JSON.stringify(last())})`);
 
+    // The badge
+    await set(base);
+    check("B-6 editor", byId("badges").label("connection") === "Connection badge" && same(byId("badges").field("connection").selector.select.options.map((o) => o.label), ["Show", "Show only when not connected", "Hide"]) && byId("badges").data.connection === "true", "the Connection badge menu, Show at first");
+    for (const [chosen, saved] of [["disconnected", "disconnected"], ["false", false]]) {
+      await edit("badges", { connection: chosen });
+      check("B-6 editor", same(last(), { ...base, badges: { connection: saved } }), `${chosen} is saved as ${JSON.stringify(last().badges)}`);
+    }
+    await edit("badges", { connection: "true" });
+    check("B-6 editor", same(last(), base), "Show is the default, and is not saved");
+
     // Options a finish does not use are left out
     await set({ ...base, style: { finish: "rusted", pattern: 4242 }, features_options: { style: "console" } });
     await edit("style", { collection: "none" });
     check("E-5 unused", same(last(), { ...base, style: { finish: "none" } }) && byId("style").data.head_color === "light-grey", `None drops the pattern and the features style, and its head has a color (${JSON.stringify(last())})`);
-    check("E-5 unused", same(fields("style"), ["collection", "head_color"]) && !byId("features") && same(sections(), ["The Lampster", "Style", "Fasteners", "Views"]), "and has no fields for them");
+    check("E-5 unused", same(fields("style"), ["collection", "head_color"]) && !byId("features") && same(sections(), ["The Lampster", "Style", "Fasteners", "Badges", "Views"]), "and has no fields for them");
     check("E-5 unused", !byId("style").field("head_color").selector.ui_color.extra_options, "nor a color to match");
     await set({ ...base, style: { finish: "painted", paint_color: "red", pattern: 9, head_color: "amber" } });
     await edit("style", { finish: "brushed" });

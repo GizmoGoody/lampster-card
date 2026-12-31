@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { convert } from "../../src/card/convert";
 import { checkConfig, compactNote, innerTileConfig, minimal, settings, tileConfig } from "../../src/card/options";
+import { connectionOf, type Connection } from "../../src/lampster/connection";
 import { drawStyle } from "../../src/lampster/drawing";
 import { fastenerPositions, parseSpacing } from "../../src/lampster/fasteners";
 import { headPicture, lensColor } from "../../src/lampster/head";
@@ -90,7 +91,7 @@ describe("C-1, C-7, E-1, E-5 options", () => {
     expect(error({ fasteners: { size: 3 } })).toBe("Unknown option: fasteners.size. Use type, color or spacing");
     expect(error({ fasteners: { spacing: 3 } })).toMatch(/^Unknown fasteners\.spacing: 3\. Use 0, 2, 4, 8, 16, 32, 64, 0E, .*or 64E$/);
     expect(error({ features_options: { style: "channel" } })).toBe("Unknown features_options.style: channel. Use match, flat or console");
-    expect(error({ finish: "rusted" })).toBe("Unknown option: finish. Use style, fasteners, features_options or views");
+    expect(error({ finish: "rusted" })).toBe("Unknown option: finish. Use style, fasteners, features_options, badges or views");
     expect(error({ features_position: "inline", view_layout: {}, visibility: [] })).toBe("");
   });
 });
@@ -113,6 +114,41 @@ describe("V-1, V-2, V-6, V-8 views", () => {
   it("notes a compact view without a feature", () => {
     expect(compactNote({ entity, features: [features[0]] })).toMatch(/^The compact view shows no feature yet/);
     expect([compactNote({ entity, features }), compactNote({ entity })]).toEqual(["", ""]);
+  });
+});
+
+describe("B-1 to B-4 the connection", () => {
+  const hass = (light: string, sensor?: string, entry = {}) => ({
+    states: {
+      [entity]: { entity_id: entity, state: light, attributes: {} },
+      ...(sensor === undefined ? {} : { "sensor.renamed": { entity_id: "sensor.renamed", state: sensor, attributes: {} } }),
+      "sensor.other": { entity_id: "sensor.other", state: "failed", attributes: {} },
+    },
+    entities: {
+      [entity]: { entity_id: entity, device_id: "lamp", platform: "lampster" },
+      "sensor.renamed": { entity_id: "sensor.renamed", device_id: "lamp", platform: "lampster", translation_key: "connection", ...entry },
+      "sensor.other": { entity_id: "sensor.other", device_id: "other", platform: "lampster", translation_key: "connection" },
+    },
+  }) as never;
+  it.each([
+    // sensor, light on, light off
+    ["connected", "connected", "connected"], ["standby", "connected", "connected"], ["disconnected", "disconnected", "resting"], ["failed", "disconnected", "disconnected"],
+    ["checking", "disconnected", "resting"], ["connecting", "disconnected", "resting"], ["reconnecting", "disconnected", "resting"],
+  ])("%s: %s while the lamp is on, %s while it is off", (sensor, on, off) => {
+    expect([connectionOf(hass("on", sensor), entity), connectionOf(hass("off", sensor), entity)]).toEqual([on, off]);
+  });
+  it("keeps the last badge while the integration connects or checks", () => {
+    for (const before of ["connected", "resting", "disconnected"] as Connection[])
+      for (const sensor of ["checking", "connecting", "reconnecting"]) expect(connectionOf(hass("off", sensor), entity, before)).toBe(before);
+  });
+  it("is not connected while the light is unavailable, whatever the sensor says", () => {
+    for (const sensor of ["unavailable", "connected", undefined]) expect(connectionOf(hass("unavailable", sensor), entity, "connected")).toBe("disconnected");
+  });
+  it("is not known without the sensor, or another lamp's", () => {
+    expect(connectionOf(hass("on"), entity, "connected")).toBeUndefined();
+    expect(connectionOf(hass("on", "unknown"), entity)).toBeUndefined();
+    expect(connectionOf(hass("on", "connected", { device_id: "other" }), entity)).toBeUndefined();
+    expect(connectionOf({ states: {} } as never, entity)).toBeUndefined();
   });
 });
 

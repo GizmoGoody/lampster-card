@@ -22,11 +22,12 @@ import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { styleMap } from "lit/directives/style-map.js";
 import {
-  amongFeatures, cardActionFrom, CardMemory, InnerTile, nextView,
-  type Config, type HassEntity, type HomeAssistant, type TileCard, type View,
+  amongFeatures, cardActionFrom, CardMemory, iconBadge, iconBadgeStyles, InnerTile, nextView, placeIconBadges, showsConnection,
+  type BadgeSurface, type Config, type HassEntity, type HomeAssistant, type IconBadge, type TileCard, type View,
 } from "@gizmogoody/card-package";
 import { CARD_TYPE, DOMAIN, EDITOR_TYPE } from "../const";
 import { resolveColor, rgbOf } from "../lampster/colors";
+import { connectionOf, type Connection } from "../lampster/connection";
 import { drawStyle, GLOSS, textureFilters, type Look } from "../lampster/drawing";
 import { fastenerPositions, fastenerSymbols, parseSpacing } from "../lampster/fasteners";
 import { headPicture, lensColor } from "../lampster/head";
@@ -37,13 +38,14 @@ import {
 import { convert, CONVERTED } from "./convert";
 import { cardNotice, noticeStyles } from "./notice";
 import {
-  cardLoadOf, checkConfig, compactNote, featuresOf, innerTileConfig, INTERACTIONS, MATCH, PREVIEW_VIEW, settings, viewChanges, type Settings,
+  cardLoadOf, checkConfig, compactNote, connectionBadgeOf, featuresOf, innerTileConfig, INTERACTIONS, MATCH, PREVIEW_VIEW, settings, viewChanges, type Settings,
 } from "./options";
 import { cardStyles } from "./styles";
 
 /** What the card draws around the tile card, for its size and its controls' places. */
 interface Drawing {
   styled: boolean;
+  tone: Look["tone"];
   bg: string;
   texture: string;
   gloss: string;
@@ -51,10 +53,17 @@ interface Drawing {
   fasteners: string;
 }
 
+// The badge at the bottom right of the head
+const CONNECTION_BADGES: Record<Connection, IconBadge> = {
+  connected: { icon: "mdi:bluetooth", color: "var(--blue-color, #2196f3)", label: "Connected" },
+  resting: { icon: "mdi:sleep", color: "var(--secondary-text-color)", label: "Resting" },
+  disconnected: { icon: "mdi:bluetooth-off", color: "var(--secondary-text-color)", label: "Not connected" },
+};
+
 let instances = 0;
 
 export class LampsterCard extends LitElement {
-  static override styles = [cardStyles, noticeStyles];
+  static override styles = [cardStyles, noticeStyles, iconBadgeStyles];
 
   // Keeps the ids inside the drawings unique on the page
   private _prefix = `lc${instances++}`;
@@ -67,6 +76,7 @@ export class LampsterCard extends LitElement {
   private _layout?: string;
   private _view: View = "collapsed";
   private _memory?: CardMemory;
+  private _connection?: Connection;
   // Where the last interaction started: one between the features changes no view
   private _tapAt?: { x: number; y: number };
   private _inner = new InnerTile(() => {
@@ -74,7 +84,7 @@ export class LampsterCard extends LitElement {
     this.requestUpdate();
     void this._afterTileUpdate();
   });
-  private _drawing: Drawing = { styled: false, bg: "", texture: "", gloss: "", channels: [], fasteners: "" };
+  private _drawing: Drawing = { styled: false, tone: null, bg: "", texture: "", gloss: "", channels: [], fasteners: "" };
 
   // The head: its housing's color, and the state object the tile card sees
   private _housing?: string;
@@ -112,12 +122,13 @@ export class LampsterCard extends LitElement {
     const config = convert(saved);
     checkConfig(config);
     this._converted = config !== saved;
+    if (config.entity !== this._config?.entity) this._connection = undefined;
     this._config = config;
     this._settings = settings(config);
     this._memory = new CardMemory(CARD_TYPE, config.entity);
     this._view = this._viewToLoad();
     this._configureTile();
-    if (this._hass) this._inner.hass = this._innerHass(this._hass);
+    if (this._hass) this.hass = this._hass;
     this._draw();
   }
 
@@ -173,6 +184,11 @@ export class LampsterCard extends LitElement {
     this._hass = hass;
     this._inner.hass = this._config ? this._innerHass(hass) : hass;
     this._markPressed();
+    const connection = this._config && connectionOf(hass, this._config.entity, this._connection);
+    if (connection !== this._connection) {
+      this._connection = connection;
+      this.requestUpdate();
+    }
   }
 
   get hass(): HomeAssistant | undefined {
@@ -235,7 +251,20 @@ export class LampsterCard extends LitElement {
           <div class="layer" id="bevel"></div>
           <svg class="layer" id="fasteners" .innerHTML=${d.fasteners}></svg>
         </div>
+        ${this._connectionBadge(d.tone ?? "theme")}
       </div>`;
+  }
+
+  /** The Connection badge. Resting is as it should be, so it does not show as not connected. */
+  private _connectionBadge(surface: BadgeSurface): TemplateResult | typeof nothing {
+    const connection = this._connection;
+    if (!this._config || !connection || !showsConnection(connectionBadgeOf(this._config), connection !== "disconnected")) return nothing;
+    return iconBadge("connection", CONNECTION_BADGES[connection], surface);
+  }
+
+  protected override updated(): void {
+    const frame = this._frame;
+    if (frame) placeIconBadges(frame, this._tile?.shadowRoot?.querySelector("ha-tile-icon"));
   }
 
   constructor() {
@@ -457,6 +486,7 @@ export class LampsterCard extends LitElement {
     }
     this._drawing = {
       styled: !look.theme,
+      tone: look.tone,
       bg: look.bg,
       texture: `<defs>${textureFilters(p, pattern)}</defs>${texture}`,
       gloss: look.gloss ? GLOSS : "none",

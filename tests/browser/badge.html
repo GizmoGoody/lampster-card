@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Lampster card: the connection badge</title>
+<style>
+  body { margin: 0; padding: 16px; background: #111; color: #ddd; font: 13px Roboto, "Segoe UI", sans-serif; }
+  pre { white-space: pre-wrap; }
+</style>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/stand-ins.js"></script>
+<script src="lampster.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/load.js" data-card="lampster-card"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/checks.js"></script>
+<div id="cards"></div>
+<pre id="report" data-result="running">running</pre>
+<script>
+  // Which badge each state gives is in the unit tests
+  runChecks(async () => {
+    const SENSOR = "sensor.renamed";
+    const add = async (title, config, changes = {}) => {
+      const card = placeCard(title, { entity: LAMP, features: features("light-brightness"), ...config }, makeHass(changes));
+      await until(() => tileOf(card));
+      await wait(50);
+      return card;
+    };
+    const badge = (card) => card.shadowRoot.querySelector(".icon-badge");
+    const says = (card) => badge(card)?.getAttribute("aria-label") ?? "none";
+    const off = { [LAMP]: "off", [SENSOR]: "disconnected" };
+    const gone = { [LAMP]: "unavailable", [SENSOR]: "unavailable" };
+
+    const connected = await add("connected", {}), resting = await add("resting", {}, off), lost = await add("not connected", {}, gone);
+    check("B-1 badge", same([connected, resting, lost].map(says), ["Connected", "Resting", "Not connected"]), `each state's badge (${[connected, resting, lost].map(says).join(", ")})`);
+    check("B-1 badge", new Set([connected, resting, lost].map((card) => badge(card).querySelector("ha-icon").icon)).size === 3, "each with an icon of its own");
+    const icon = deep(tileOf(connected), "ha-tile-icon")[0].getBoundingClientRect(), at = badge(connected).getBoundingClientRect();
+    const [x, y] = [at.left + at.width / 2, at.top + at.height / 2];
+    check("B-1 place", shown(badge(connected)) && x > icon.left + icon.width / 2 && x <= icon.right && y > icon.top + icon.height / 2 && y <= icon.bottom, "at the bottom right of the head");
+    check("B-1 place", getComputedStyle(badge(connected)).pointerEvents === "none", "a tap on it is a tap on the head");
+
+    // The regular checks of an integration that let go of the lamp
+    const seen = [];
+    for (const state of ["checking", "disconnected", "checking", "connecting", "disconnected"]) {
+      resting.hass = makeHass({ ...off, [SENSOR]: state });
+      await wait(20);
+      seen.push(says(resting));
+    }
+    check("B-2 steady", seen.every((label) => label === "Resting"), `it stays while Home Assistant checks the lamp (${seen.join(", ")})`);
+    resting.hass = makeHass();
+    await wait(20);
+    check("B-2 steady", says(resting) === "Connected", "and follows the connection once it is there");
+
+    // When it shows
+    const only = { badges: { connection: "disconnected" } }, never = { badges: { connection: false } };
+    check("B-5 show", says(await add("only: connected", only)) === "none" && says(await add("only: resting", only, off)) === "none" && says(await add("only: lost", only, gone)) === "Not connected", "Show only when not connected: only while the lamp cannot be reached");
+    check("B-5 show", says(await add("never", never)) === "none" && says(await add("never: lost", never, gone)) === "none", "Hide: never, also while the lamp is unavailable");
+
+    // On each kind of finish, and in every view
+    for (const [finish, surface] of [["none", "theme"], ["polished", "light"], ["army_black", "dark"]]) {
+      const card = await add(finish, { style: { finish } }, off);
+      check("B-7 finish", badge(card).classList.contains(surface), `${finish}: a halo for a ${surface} surface`);
+    }
+    tileOf(connected).perform("double_tap_action");
+    await wait(200);
+    const now = badge(connected).getBoundingClientRect(), head = deep(tileOf(connected), "ha-tile-icon")[0].getBoundingClientRect();
+    check("B-1 place", Math.abs((now.left - head.left) - (at.left - icon.left)) < 1 && Math.abs((now.top - head.top) - (at.top - icon.top)) < 1, "and stays on the head in every view");
+
+    // Another lamp starts anew
+    connected.hass = makeHass({ [OTHER_LAMP]: "off", "sensor.desk_connection": "checking" });
+    connected.setConfig({ type: `custom:${cardType}`, entity: OTHER_LAMP });
+    await wait(30);
+    check("B-2 steady", says(connected) === "Resting", `another lamp does not keep this one's badge (${says(connected)})`);
+  });
+</script>

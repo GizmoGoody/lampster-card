@@ -2,7 +2,7 @@
 // configuration as the editor saves it. Without a page to work on (a color
 // is only read on one), so the unit tests can check them.
 import {
-  cardActionOf, cardLoadOption, checkGroup, checkInteractions, checkOptions, doesAny, featuresIn, featuresStyleOption, groupOf, inCompact,
+  cardActionOf, cardLoadOption, checkGroup, checkInteractions, checkOptions, connectionBadgeOption, doesAny, featuresIn, featuresStyleOption, groupOf, inCompact,
   INTERACTIONS as INTERACTION_KEYS, isGroup, minimalInteractions, minimalOptions, minimalTile, optionsOf, setCompact, VIEW_ACTIONS, VIEW_DEFAULTS, withCardActions,
   type Config, type Interactions, type OptionGroup, type OptionGroups, type View,
 } from "@gizmogoody/card-package";
@@ -49,13 +49,14 @@ export const GROUPS: OptionGroups = {
     spacing: { choices: SPACINGS, default: 4, needs: fastened },
   },
   features_options: { style: { ...featuresStyleOption, default: "match", needs: (c) => finishIn(c) !== "none" } },
+  badges: { connection: connectionBadgeOption },
   views: { card_load: cardLoadOption },
 };
 // In each feature: whether it shows in the compact view
 const FEATURE_VIEWS: OptionGroup = { compact: { type: "boolean", default: false } };
 export const OWN_KEYS = Object.keys(GROUPS);
 // Names that can only be this card's: one that is not an option is a mistake
-const OWN_PREFIXES = ["style", "finish", "paint", "head", "pattern", "fastener", "features_options", "features_style", "views"];
+const OWN_PREFIXES = ["style", "finish", "paint", "head", "pattern", "fastener", "features_options", "features_style", "badge", "views"];
 
 // The card's own actions for the interactions, by the names they are saved under
 const TOGGLE = "toggle-lamp";
@@ -66,6 +67,8 @@ export const INTERACTIONS: Interactions = {
 
 /** Whether an interaction can change the card's view (no view changes by itself). */
 export const viewChanges = (config: Config): boolean => doesAny(config, Object.keys(VIEW_ACTIONS), INTERACTIONS);
+/** The Connection badge: true, "disconnected" or false. */
+export const connectionBadgeOf = (config: Config): unknown => optionsOf(config, "badges", GROUPS).connection;
 /** The view the first time the card loads in a browser. */
 export const cardLoadOf = (config: Config): View => optionsOf(config, "views", GROUPS).card_load;
 /** The view of each lamp's card while the dashboard is edited: a new editor starts expanded. */

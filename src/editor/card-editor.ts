@@ -1,14 +1,14 @@
 // The card's editor, as every GizmoGoody card's: the Lamp field, the tile
 // card's options, then The Lampster section with Style, Fasteners,
-// Features and Views
+// Features, Badges and Views
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import {
-  cardLoadField, choiceHelp, createTileEditor, deviceField, editorStyles, featuresStyleField, fieldHelper, fieldLabel, fire, groupOf, inCompact, innerSection, memo,
-  menuField, productSection, same, setCompact, type Config, type HomeAssistant, type TileEditor,
+  cardLoadField, choiceHelp, connectionBadgeField, createTileEditor, deviceField, editorStyles, featuresStyleField, fieldHelper, fieldLabel, fire, fromForm, groupOf, inCompact, innerSection, memo,
+  menuField, productSection, same, setCompact, toForm, type Config, type HomeAssistant, type TileEditor,
 } from "@gizmogoody/card-package";
 import { DOMAIN, TILE_EDITOR_TYPE } from "../const";
 import { convert } from "../card/convert";
-import { cardLoadOf, checkConfig, featuresOf, INTERACTIONS, MATCH, minimal, OWN_KEYS, PREVIEW_VIEW, settings, tileConfig, type Settings } from "../card/options";
+import { cardLoadOf, checkConfig, connectionBadgeOf, featuresOf, GROUPS, INTERACTIONS, MATCH, minimal, OWN_KEYS, PREVIEW_VIEW, settings, tileConfig, type Settings } from "../card/options";
 import { FASTENERS, fastenerPicture, GAPS, parseSpacing } from "../lampster/fasteners";
 import { collectionOf, COLLECTIONS, RANDOMIZED } from "../lampster/styles";
 
@@ -194,6 +194,7 @@ export class LampsterCardEditor extends LitElement {
     if (!config || !hass) return nothing;
     const s = settings(config);
     const what = RANDOMIZED(s.finish);
+    const connection = connectionBadgeOf(config);
     return html`
       ${deviceField({
         hass, label: "Lamp", entity: config.entity,
@@ -226,6 +227,10 @@ export class LampsterCardEditor extends LitElement {
             : this._form("fasteners", fastenerSchema(s), { spacing: String(parseSpacing(s.fasteners.spacing)!.gaps), color: s.fasteners.color }, this._fastenersChanged)}`)}
         ${s.finish === "none" ? nothing
           : innerSection("Features", this._form("features", [featuresStyleField(s.features_style, "finish")], { style: s.features_style }, (changes) => this._saveGroup("features_options", changes)))}
+        ${innerSection("Badges", this._form("badges", [connectionBadgeField(connection, "lamp", {
+          true: "Show: Connected, Resting (the lamp is off, and Home Assistant let go of the connection) or Not connected.",
+          disconnected: "Show only when not connected: only while the lamp cannot be reached.",
+        })], toForm({ connection }, GROUPS.badges), (changes) => this._saveGroup("badges", fromForm(changes, GROUPS.badges))))}
         ${innerSection("Views", html`
           ${this._form("views", [cardLoadField(cardLoadOf(config))], { card_load: cardLoadOf(config) }, (changes) => this._saveGroup("views", changes))}
           ${this._compactSwitches(hass, featuresOf(config))}`)}
