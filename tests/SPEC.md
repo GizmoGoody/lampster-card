@@ -5,6 +5,7 @@ Every behavior has an ID, and each check starts with the ID it covers:
 - **unit**: `tests/unit/`, run by Vitest.
 - **browser**: `tests/browser/<page>.html`, run by the card package's runner on stand-ins for Home Assistant's elements (`stand-ins.js`). `looks.js` checks every card a page draws. The pages also pass on the released v1.0.0: `run.py <its lampster-card.js>`.
 - **pictures**: `tests/pictures/`. Every style and option is drawn by this build and by v1.0.0, on a dark and a light page. No pixel may differ. v1.0.0 is drawn twice, to show that a picture does not change by itself. The pictures are drawn without transitions, because a key that is still pressing in is drawn a little differently each time.
+- **real HA**: `tests/ui/page_tests.js`, run by the card package's `card-ui.yml` on the newest Home Assistant, with a stand-in for the integration that adds the lamps in `tests/ui/devices.json`. The test's name starts with the IDs it covers: C-1 to C-3, C-5, C-6, N-1, P-1, P-3 to P-7, T-1, T-2, E-1 to E-3, E-6 and E-8. These tests fail when an update of Home Assistant renames the parts of its controls that the console look changes. The gallery shows every style, and its pictures can be compared with an earlier version (Actions > Real Home Assistant > Run workflow, with a baseline).
 
 The card package's standard checks (STD-1 to STD-12) come with the views, badges and defaults they test.
 
