@@ -98,6 +98,59 @@
     expectEqual(saved.at(-1).features, [{ type: "light-brightness" }, { type: "light-color-favorites", views: { compact: true } }], "the features saved");
   });
 
+  test("V-8 compact switch in Home Assistant's own dialog: a click and Save, and a tap shows the only feature", async () => {
+    const memory = `lampster-card:${lamp}`, before = lovelace().config;
+    const onDashboard = () => deep(document, "hui-root").flatMap((root) => deep(root, "lampster-card"))[0];
+    const dialog = () => deep(document, "hui-dialog-edit-card")[0];
+    const editor = () => dialog() && deep(dialog(), "lampster-card-editor")[0];
+    const save = () => deep(dialog(), "ha-button").find((button) => button.textContent.trim() === "Save");
+    localStorage.removeItem(memory);
+    // The stage would cover the dashboard; the next test makes a new one
+    document.querySelector("home-assistant").shadowRoot.getElementById("card-stage")?.remove();
+    try {
+      const card = { type: "custom:lampster-card", entity: lamp, features: feature("light-brightness") };
+      await lovelace().saveConfig({ views: [{ title: "Test", path: "test", type: "sections", sections: [{ type: "grid", cards: [card] }] }] });
+      await until(() => onDashboard() && tileOf(onDashboard()), "the card on the dashboard");
+      lovelace().setEditMode(true);
+      const overlay = await until(() => deep(document, "hui-card-edit-mode")[0], "the card's edit mode");
+      await sleep(1000);
+      await realClick(overlay);
+      await until(editor, "the card's editor in the dialog");
+      await tileEditorIn(editor());
+      await sleep(1000); // the dialog moves while it opens
+      const header = deep(editor(), "ha-expansion-panel").map((panel) => panel.querySelector('[slot="header"]')).find((el) => el?.textContent.trim() === "Views");
+      header.scrollIntoView({ block: "center" });
+      await sleep(300);
+      await realClick(header);
+      const compact = () => deep(deep(editor(), "ha-form").find((form) => form.id === "compact"), "ha-switch");
+      await until(() => compact().length === 1 && isShown(compact()[0]), "the only feature's switch");
+      await sleep(800); // the section opens
+      compact()[0].scrollIntoView({ block: "center" });
+      await sleep(300);
+      expect(save()?.disabled, "Save is not there, or not waiting for a change");
+      await realClick(compact()[0]);
+      await until(() => compact()[0].checked && !save().disabled, "the switch to turn on, and Save with it");
+      await sleep(1000);
+      expect(compact()[0].checked, "the switch did not stay on");
+      await realClick(save());
+      await until(() => !editor(), "the dialog to close");
+      const saved = () => lovelace().config.views[0].sections[0].cards[0].features;
+      await until(() => saved()[0].views, "the dashboard to be saved");
+      expectEqual(saved(), [{ type: "light-brightness", views: { compact: true } }], "the features saved");
+      lovelace().setEditMode(false);
+      await sleep(1000); // the dashboard draws its cards again
+      const slider = () => deep(tileOf(onDashboard()), "ha-control-slider").some(isShown);
+      await until(() => onDashboard() && tileOf(onDashboard()) && !slider(), "the collapsed view");
+      await realClick(tileOf(onDashboard()).shadowRoot.querySelector("ha-tile-info"));
+      await until(slider, "the brightness slider after a tap");
+      expect(JSON.parse(localStorage.getItem(memory)).view === "compact", "the tap did not lead to the compact view");
+    } finally {
+      if (lovelace().editMode) lovelace().setEditMode(false);
+      await lovelace().saveConfig(before);
+      localStorage.removeItem(memory);
+    }
+  });
+
   test("C-6 new card: starts with The Lampster", async () => {
     const stub = customElements.get("lampster-card").getStubConfig(hass());
     expect(hass().entities[stub.entity]?.platform === "lampster", `it starts with ${stub.entity}`);
