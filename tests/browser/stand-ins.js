@@ -192,6 +192,11 @@ customElements.define("hui-tile-card", class extends StandIn {
   render() {
     if (!this.config || !this._hass) return;
     const stateObj = this._hass.states[this.config.entity];
+    if (!stateObj) {
+      // Home Assistant's shows a warning in place of the card
+      this.shadowRoot.innerHTML = "<hui-warning>Entity not found</hui-warning>";
+      return;
+    }
     const picture = this.config.show_entity_picture ? stateObj.attributes.entity_picture : null;
     const features = (this.config.features || []).map((f) => f.type);
     const inline = this.config.features_position === "inline";

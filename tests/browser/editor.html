@@ -1,0 +1,127 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Lampster card: the editor</title>
+<style>
+  body { margin: 0; padding: 16px; background: #120b19; color: #ddd; font: 13px Roboto, "Segoe UI", sans-serif; }
+  #cards { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+  figure { margin: 0; } figcaption { margin-bottom: 4px; color: #aaa; }
+  .scaled { transform: scale(0.8); transform-origin: 0 0; }
+  /* A theme with large card corners and pill-shaped features */
+  .pill { --ha-card-border-radius: 34px; --ha-card-features-border-radius: 9999px; }
+  pre { white-space: pre-wrap; }
+</style>
+<script src="stand-ins.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/load.js" data-card="lampster-card"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/checks.js"></script>
+<script src="looks.js"></script>
+<div id="cards"></div>
+<pre id="report" data-result="running">running</pre>
+<script>
+  runChecks(async () => {
+    const base = { type: "custom:lampster-card", entity: "light.the_lampster", features: features("light-brightness") };
+    const open = async (config, parent = document.getElementById("cards")) => {
+      const editor = document.createElement("lampster-card-editor");
+      const sent = [];
+      editor.addEventListener("config-changed", (ev) => sent.push(ev.detail.config));
+      editor.hass = makeHass();
+      parent.append(editor);
+      editor.setConfig(config);
+      await wait(300);
+      return { editor, sent };
+    };
+    const { editor, sent } = await open(base);
+    const last = () => sent.at(-1);
+    const form = (id) => editor.shadowRoot.getElementById(id);
+    // A change in a form, as Home Assistant's sends it
+    const edit = async (id, changes) => {
+      form(id).dispatchEvent(new CustomEvent("value-changed", { detail: { value: { ...form(id).data, ...changes } } }));
+      await wait(30);
+    };
+    const set = async (config) => { editor.setConfig(config); await wait(30); };
+    const fields = (schema) => schema.flatMap((item) => (item.schema ? fields(item.schema) : [item.name]));
+    const fieldsOf = (id) => (form(id) && shown(form(id).parentElement) ? fields(form(id).schema) : []);
+
+    check("E-1 written out", same(last(), { ...base, style: "polished", head_color: "match", features_style: "match", fasteners: { type: "rivets", color: "match", spacing: 4 } }),
+      `opening a card writes every default out (${JSON.stringify(last())})`);
+    const written = last();
+    sent.length = 0;
+    await set(written);
+    check("E-1 written out", !sent.length, "a card that has them all is not changed");
+
+    // The tile card's own editor
+    const tileEditor = tileEditorOf(editor);
+    check("E-2 tile options", !/"(icon|show_entity_picture)"/.test(tileEditor.schemaNames), "Icon and Show entity picture are left out");
+    check("E-2 tile options", /"color"/.test(tileEditor.schemaNames) && /"hide_state"/.test(tileEditor.schemaNames), "the other tile options stay");
+    check("E-2 tile options", same(Object.keys(tileEditor.config), ["type", "entity", "features", "show_entity_picture"]), `it gets only tile options (${Object.keys(tileEditor.config).join(", ")})`);
+    let outside = 0;
+    editor.addEventListener("config-changed", (ev) => { if (ev.detail.config.type === "tile") outside++; });
+    tileEditor.dispatchEvent(new CustomEvent("config-changed", { bubbles: true, composed: true, detail: { config: { ...tileEditor.config, name: "Desk" } } }));
+    check("E-2 tile options", same(last(), { ...written, name: "Desk" }) && !outside, "its changes are saved with the card's own options, without show_entity_picture");
+    await set(written);
+
+    // The fields
+    const label = (name) => form("look").computeLabel({ name });
+    check("E-3 fields", same(["collection", "style", "paint_color", "head_color", "fastener_color", "fastener_spacing", "features_style"].map(label),
+      ["Collection", "Style", "Paint color", "Head color", "Fastener color", "Fastener spacing", "Features style"]), "the fields' labels");
+    check("E-3 fields", same(fieldsOf("look"), ["collection", "style", "head_color"]) && same(fieldsOf("controls"), ["features_style"]) && same(fieldsOf("fasteners"), ["fastener_spacing", "fastener_color"]), "a metal style's fields");
+    const options = (name) => form("look").schema.flatMap((i) => i.schema ?? [i]).find((i) => i.name === name).selector.select.options.map((o) => o.value);
+    check("E-3 fields", same(options("collection"), ["none", "metal", "army", "artsy", "color"]) && same(options("style"), ["polished", "brushed", "rusted", "painted"]), "Style offers the collection's styles");
+    await edit("look", { style: "painted" });
+    check("E-3 fields", fieldsOf("look").includes("paint_color") && last().paint_color === "teal", "Painted has a paint color, teal at first");
+    await edit("look", { collection: "army" });
+    check("E-4 collection", last().style === "army_black" && options("style").length === 6 && !("paint_color" in last()), "a new collection starts on its first style");
+
+    // Options a style does not use are left out
+    await set({ ...written, style: "rusted", pattern: 4242, features_style: "console" });
+    await edit("look", { collection: "none" });
+    check("E-5 unused", last().style === "none" && !("pattern" in last()) && !("features_style" in last()) && last().head_color === "light-grey", "None drops the pattern and features style, and its head has a color");
+    check("E-5 unused", same(fieldsOf("look"), ["collection", "head_color"]) && !fieldsOf("controls").length, "and has no fields for them");
+    await set({ ...written, style: "painted", paint_color: "red", pattern: 9 });
+    await edit("look", { style: "brushed" });
+    check("E-5 unused", !("paint_color" in last()) && !("pattern" in last()), "Brushed Aluminum drops the paint and the pattern");
+
+    // Randomize
+    const randomize = () => form("randomize");
+    check("E-6 randomize", randomize().disabled === true && textOf(randomize()) === "Nothing to randomize", "nothing to randomize on Brushed Aluminum");
+    for (const [style, what] of [["polished", "polish"], ["rusted", "rust"], ["army_red", "wear"], ["artsy_red", "splatter"], ["color_red", "sheen"], ["painted", "sheen"]]) {
+      await set({ ...written, style });
+      check("E-6 randomize", !randomize().disabled && textOf(randomize()) === `Randomize ${what}`, `${style}: ${textOf(randomize())}`);
+    }
+    randomize().click();
+    check("E-6 randomize", Number.isInteger(last().pattern) && last().pattern >= 1 && last().style === "painted", `a new pattern, and nothing else (${last().pattern})`);
+
+    // Fasteners
+    await set({ ...written, fasteners: { ...written.fasteners, spacing: "8E" } });
+    check("E-7 fasteners", form("fasteners").data.fastener_spacing === "8", "8E shows as 1/8");
+    await edit("fasteners", { fastener_spacing: "16" });
+    check("E-7 fasteners", last().fasteners.spacing === "16E", `a new spacing keeps the E (${last().fasteners.spacing})`);
+    await edit("fasteners", { fastener_color: "amber" });
+    check("E-7 fasteners", last().fasteners.color === "amber", "the color is saved in the group");
+    const picture = (value) => editor.shadowRoot.querySelector(`#fastenerChoices [data-value="${value}"]`);
+    picture("none").click();
+    await wait(30);
+    check("E-8 pictures", same(last().fasteners, { type: "none" }) && !fields(form("fasteners").schema).length, "None keeps only the type, and has no fields");
+    picture("hex").click();
+    await wait(30);
+    check("E-8 pictures", same(last().fasteners, { type: "hex", color: "match", spacing: 4 }), "another kind starts with the defaults");
+    check("E-8 pictures", picture("hex").getAttribute("aria-checked") === "true" && picture("hex").tabIndex === 0 && picture("rivets").tabIndex === -1 && picture("hex").getAttribute("aria-label") === "Hex", "they are radio buttons with names");
+    picture("hex").focus();
+    picture("hex").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+    await wait(30);
+    check("E-8 pictures", last().fasteners.type === "socket" && editor.shadowRoot.activeElement === picture("socket"), "an arrow key chooses the next one, and moves there");
+
+    // Refused, not repaired: Home Assistant then shows the error with the code editor
+    const good = last();
+    for (const [bad, expected] of [[{ fasteners: "rivets" }, "group"], [{ style: "nope" }, "Unknown style"], [{ fastener_color: "red" }, "fastener_color"], [{ style: "none", head_color: "match" }, "head_color"]]) {
+      sent.length = 0;
+      let message = "";
+      try { editor.setConfig({ ...good, ...bad }); } catch (err) { message = err.message; }
+      check("E-9 refused", message.includes(expected) && !sent.length, `${JSON.stringify(bad)}: ${message || "accepted"}`);
+    }
+    // The tile card's editor loads after a new editor opens: it says so itself
+    const fresh = await open({ ...good, fastener_color: "red" });
+    const alert = fresh.editor.shadowRoot.querySelector("ha-alert");
+    check("E-9 refused", alert?.getAttribute("alert-type") === "error" && alert.textContent.includes("fastener_color"), `the tile card's refusal is shown (${alert?.textContent})`);
+    check("E-9 refused", fresh.sent.every((c) => c.fastener_color === "red"), "and the unknown option is left for the person to remove");
+  });
+</script>

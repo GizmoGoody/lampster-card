@@ -1,0 +1,33 @@
+{
+  "name": "lampster-card",
+  "version": "1.0.0",
+  "description": "A tile card for The Lampster, in a metal or Lampster finish with fasteners.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GizmoGoody/lampster-card.git"
+  },
+  "scripts": {
+    "build": "rollup -c",
+    "watch": "rollup -c --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:browser": "python node_modules/@gizmogoody/card-package/testing/browser/run.py"
+  },
+  "dependencies": {
+    "@gizmogoody/card-package": "github:GizmoGoody/gizmogoody-card-package#v0.1.0-alpha.16",
+    "lit": "3.3.1"
+  },
+  "devDependencies": {
+    "@rollup/plugin-node-resolve": "16.0.3",
+    "@rollup/plugin-replace": "6.0.3",
+    "@rollup/plugin-terser": "0.4.4",
+    "@rollup/plugin-typescript": "12.3.0",
+    "rollup": "4.52.5",
+    "tslib": "2.8.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4"
+  }
+}

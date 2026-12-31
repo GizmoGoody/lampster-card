@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Lampster card: the card</title>
+<style>
+  body { margin: 0; padding: 16px; background: #120b19; color: #ddd; font: 13px Roboto, "Segoe UI", sans-serif; }
+  #cards { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+  figure { margin: 0; } figcaption { margin-bottom: 4px; color: #aaa; }
+  .scaled { transform: scale(0.8); transform-origin: 0 0; }
+  /* A theme with large card corners and pill-shaped features */
+  .pill { --ha-card-border-radius: 34px; --ha-card-features-border-radius: 9999px; }
+  pre { white-space: pre-wrap; }
+</style>
+<script>window.customCards = [{ type: "another-card" }];</script>
+<script src="stand-ins.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/load.js" data-card="lampster-card"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/checks.js"></script>
+<script src="looks.js"></script>
+<div id="cards"></div>
+<pre id="report" data-result="running">running</pre>
+<script>
+  runChecks(async () => {
+    const config = { type: "custom:lampster-card", entity: "light.the_lampster" };
+    const Card = customElements.get("lampster-card");
+
+    const entries = window.customCards.filter((c) => c.type === "lampster-card");
+    check("C-8 picker", entries.length === 1 && entries[0].name === "The Lampster" && entries[0].preview && window.customCards.length === 2, "one entry in the card picker, with a preview");
+    const hass = makeHass();
+    const stub = (states, entities) => Card.getStubConfig({ states: Object.fromEntries(states.map((id) => [id, { entity_id: id, state: "on", attributes: {} }])), entities });
+    check("C-6 new card", stub(["light.a", "light.b"], { "light.a": { platform: "hue" }, "light.b": { platform: "lampster" } }).entity === "light.b", "a new card starts with The Lampster");
+    check("C-6 new card", stub(["switch.x", "light.a"], {}).entity === "light.a" && stub([], {}).entity === "", "or else the first light, or none");
+    check("C-6 new card", same(Card.getStubConfig(hass), { entity: "light.the_lampster", features: features("light-brightness"), style: "polished", head_color: "match", features_style: "match", fasteners: { type: "rivets", color: "match", spacing: 4 } }), "with brightness, and every default written out");
+
+    const card = addCard("own options", { style: "rusted", paint_color: "teal", head_color: "match", pattern: 5, features_style: "flat", fasteners: { type: "hex" }, icon: "mdi:lamp", color: "red", tap_action: { action: "none" } });
+    await wait(400);
+    check("C-1 tile", same(tileOf(card).config, { type: "tile", entity: "light.the_lampster", show_entity_picture: true, icon: "mdi:lamp", color: "red", tap_action: { action: "none" } }), "the tile card gets every other option, and none of the card's own");
+
+    // The lens
+    const lens = () => headOf(card);
+    check("C-3 lens", lens().includes('stop-color="#3333ff"'), "the light's color fills the lens");
+    card.hass = makeHass({ rgb_color: null });
+    check("C-3 lens", lens().includes('stop-color="#fff4e0"'), "warm white for a light without a color");
+    card.hass = makeHass({}, "off");
+    check("C-3 lens", lens().includes('stop-color="#3a3f45"'), "dark glass when it is off");
+    card.hass = makeHass({}, "unavailable");
+    check("C-3 lens", lens().includes('stop-color="#3a3f45"'), "and when it is unavailable");
+    const before = tileOf(card).hass.states["light.the_lampster"];
+    card.hass = { ...card.hass, states: { ...card.hass.states, "sensor.other": { entity_id: "sensor.other", state: "1", attributes: {} } } };
+    check("C-3 state", tileOf(card).hass.states["light.the_lampster"] === before, "the tile card gets the same state object while the light does not change");
+    check("C-3 state", card.hass.states["light.the_lampster"].attributes.entity_picture === undefined, "Home Assistant's own state is not changed");
+
+    // Size, and the dashboard's properties
+    check("C-5 size", same(card.getGridOptions(), { columns: 6, rows: 1 }), "the tile card's grid options");
+    card.preview = true;
+    card.layout = "grid";
+    check("C-5 dashboard", tileOf(card).preview === true && tileOf(card).layout === "grid", "preview and layout go to the tile card");
+
+    // A card that changes its size, and one that shows its light later
+    const frame = card.shadowRoot.querySelector(".frame");
+    const width = () => Math.max(...fastenersOf(card).at.map(([x]) => x));
+    const wide = width();
+    card.parentElement.style.width = "300px";
+    await until(() => width() < wide - 90);
+    check("C-9 resize", near2(width(), frame.clientWidth), `the drawing follows the card's size (${wide}, then ${width()})`);
+    const missing = addCard("no such light", { entity: "light.gone" }, { hass });
+    check("C-1 missing", !!tileOf(missing) || await until(() => tileOf(missing)), "a light Home Assistant does not have is left to the tile card");
+
+    // Options the card refuses
+    for (const [bad, expected] of [[{ entity: undefined }, "Specify an entity"], [{ style: "nope" }, "Unknown style: nope"],
+      [{ style: "none", head_color: "match" }, "head_color cannot be match"], [{ features_style: "channel" }, "features_style must be one of match, flat, console"],
+      [{ fasteners: "rivets" }, "fasteners must be a group"], [{ fasteners: { type: "nails" } }, "fasteners type must be one of rivets, phillips, hex, socket, none"],
+      [{ fasteners: { spacing: 3 } }, "fasteners spacing must be one of 0, 2, 4, 8, 16, 32, 64"]]) {
+      let message = "";
+      try { document.createElement("lampster-card").setConfig({ ...config, ...bad }); } catch (err) { message = err.message; }
+      check("C-7 errors", message.includes(expected), `${JSON.stringify(bad)}: ${message || "accepted"}`);
+    }
+  });
+  const near2 = (x, W) => x < W && x > W - 12;
+</script>

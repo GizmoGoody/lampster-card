@@ -1,0 +1,50 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Lampster card: color temperature while dragging</title>
+<style>
+  body { margin: 0; padding: 16px; background: #120b19; color: #ddd; font: 13px Roboto, "Segoe UI", sans-serif; }
+  #cards { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+  figure { margin: 0; } figcaption { margin-bottom: 4px; color: #aaa; }
+  .scaled { transform: scale(0.8); transform-origin: 0 0; }
+  /* A theme with large card corners and pill-shaped features */
+  .pill { --ha-card-border-radius: 34px; --ha-card-features-border-radius: 9999px; }
+  pre { white-space: pre-wrap; }
+</style>
+<script src="stand-ins.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/load.js" data-card="lampster-card"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/checks.js"></script>
+<script src="looks.js"></script>
+<div id="cards"></div>
+<pre id="report" data-result="running">running</pre>
+<script>
+  runChecks(async () => {
+    const hass = makeHass();
+    const card = addCard("drag", { features: features("light-brightness", "light-color-temp") }, { height: 230, hass });
+    await wait(500);
+    const [temperature] = deep(card, 'ha-control-slider[mode="cursor"]');
+    const [brightness] = deep(card, "ha-control-slider:not([mode])");
+    const move = (slider, value) => slider.dispatchEvent(new CustomEvent("slider-moved", { detail: { value }, bubbles: true, composed: true }));
+    const sent = () => hass.calls.map((c) => c.data.color_temp_kelvin);
+    check("T-1 steps", temperature.step === 100, `the slider moves in 100 K steps (${temperature.step})`);
+
+    move(temperature, 3000); move(temperature, 3100); move(temperature, 3200);
+    await wait(50);
+    move(temperature, 3300);
+    await wait(50);
+    move(temperature, 3400);
+    await wait(400);
+    const dragged = sent();
+    check("T-2 follows", dragged.length >= 2 && dragged.length <= 3, `at most every 200 ms, not one for each step (${dragged.join(", ")})`);
+    check("T-2 follows", dragged.at(-1) === 3400, `the last step is always sent (${dragged.at(-1)})`);
+    check("T-2 follows", hass.calls.every((c) => c.domain === "light" && c.service === "turn_on" && c.data.entity_id === "light.the_lampster"), "the card's light is set");
+
+    move(temperature, 3500); move(temperature, undefined);
+    await wait(400);
+    check("T-3 let go", sent().length === dragged.length, "nothing more is sent: Home Assistant's slider sends the final value");
+
+    hass.calls.length = 0;
+    move(brightness, 50);
+    await wait(300);
+    check("T-4 others", !hass.calls.length, "brightness is not followed");
+  });
+</script>

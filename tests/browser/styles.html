@@ -1,0 +1,86 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>The Lampster card: styles and fasteners</title>
+<style>
+  body { margin: 0; padding: 16px; background: #120b19; color: #ddd; font: 13px Roboto, "Segoe UI", sans-serif; }
+  #cards { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+  figure { margin: 0; } figcaption { margin-bottom: 4px; color: #aaa; }
+  .scaled { transform: scale(0.8); transform-origin: 0 0; }
+  /* A theme with large card corners and pill-shaped features */
+  .pill { --ha-card-border-radius: 34px; --ha-card-features-border-radius: 9999px; }
+  pre { white-space: pre-wrap; }
+</style>
+<script src="stand-ins.js"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/load.js" data-card="lampster-card"></script>
+<script src="../../node_modules/@gizmogoody/card-package/testing/browser/checks.js"></script>
+<script src="looks.js"></script>
+<div id="cards"></div>
+<pre id="report" data-result="running">running</pre>
+<script>
+  const brightness = features("light-brightness");
+  const styles = ["none", "polished", "brushed", "rusted", "painted",
+    ...["black", "blue", "gold", "green", "red", "white"].map((c) => `army_${c}`),
+    ...["black", "gold", "green", "red", "white"].map((c) => `artsy_${c}`),
+    ...["black", "blue", "gold", "green", "red"].map((c) => `color_${c}`)];
+
+  runChecks(async () => {
+    // Every style, twice with one pattern and once with another
+    const drawn = Object.fromEntries(styles.map((style) => [style, [4242, 4242, 7].map((pattern, i) =>
+      addCard(`${style}${["", " again", " 7"][i]}`, { style, features: brightness, fasteners: { spacing: 8 }, pattern }))]));
+
+    const polished = (options) => ({ style: "polished", features: brightness, ...options });
+    const kinds = ["rivets", "phillips", "hex", "socket", "none"].map((type) => [type, addCard(`fasteners ${type}`, polished({ fasteners: { type, spacing: 16 } }))]);
+    const row = (spacing) => addCard(`single row, spacing ${spacing}`, { style: "rusted", fasteners: { spacing }, features: brightness, features_position: "inline" }, { height: 56 });
+    const rows = Object.fromEntries([0, 2, 4, 8, 16, 32, 64, "0E", "8E"].map((spacing) => [spacing, row(spacing)]));
+    const bare = addCard("single row without features, spacing 64", { style: "rusted", fasteners: { spacing: 64 } }, { height: 56 });
+    const twoRowsE = addCard("two rows, spacing 8E", polished({ fasteners: { spacing: "8E" } }));
+    const twoRows8 = addCard("two rows, spacing 8", polished({ fasteners: { spacing: 8 } }));
+
+    for (const features_style of ["match", "flat", "console"]) {
+      addCard(`single row, ${features_style}`, { style: "army_green", features_style, features: brightness, features_position: "inline" }, { height: 56 });
+      addCard(`two rows, ${features_style}`, { style: "artsy_white", features_style, features: brightness });
+    }
+    addCard("none, console", { style: "none", features_style: "console", features: brightness });
+    const colors = Object.fromEntries(["match", "amber", "#7a1f5c"].map((color) => [color, addCard(`fastener color ${color}`, { style: "color_blue", fasteners: { color }, features: brightness })]));
+    addCard("painted, own head color", { style: "painted", paint_color: "teal", head_color: "#7a1f5c", features: brightness }, { head: "#7a1f5c" });
+    addCard("painted, head as the paint", { style: "painted", paint_color: "#7a1f5c", features: brightness }, { head: "#7a1f5c" });
+    addCard("rusted, own head color", { style: "rusted", head_color: "#d4af37", features: brightness }, { head: "#d4af37" });
+    addCard("none, head color", { style: "none", head_color: "#ff8800", features: brightness }, { head: "#ff8800" });
+    const paint = addCard("painted, a CSS color", { style: "painted", paint_color: "rgb(200, 30, 90)", features: brightness });
+    const patterns = Object.fromEntries([undefined, 17, 0, "abc", -17].map((pattern) => [pattern, addCard(`pattern ${pattern}`, polished({ pattern }))]));
+    await checkLooks();
+
+    const looks = new Set(styles.map((style) => drawingOf(drawn[style][0])));
+    check("S-1 styles", looks.size === styles.length, `every style has its own look (${looks.size} of ${styles.length})`);
+    for (const [style, [first, again, other]] of Object.entries(drawn)) {
+      const styled = first.shadowRoot.querySelector(".frame").classList.contains("styled");
+      check(`S-1 ${style}`, styled === (style !== "none"), styled ? "a finish with a raised edge" : "the theme's own tile");
+      check(`S-2 ${style}`, drawingOf(first) === drawingOf(again), "a pattern number always gives the same drawing");
+      // Brushed Aluminum and None have nothing to randomize (what a number changes there is not shown)
+      if (!["none", "brushed"].includes(style)) check(`S-2 ${style}`, drawingOf(first) !== drawingOf(other), "another number gives another one");
+      const text = getComputedStyle(tileOf(first)).getPropertyValue("--primary-text-color").trim();
+      const light = ["polished", "brushed", "rusted"].includes(style) || /_(gold|white)$/.test(style);
+      check(`S-3 ${style}`, style === "none" ? !["#1d2126", "#f4f4f4"].includes(text) : text === (light ? "#1d2126" : "#f4f4f4"), `the text's color (${text || "the theme's"})`);
+    }
+    check("S-4 paint", paint.shadowRoot.getElementById("bg").style.background.includes("rgb(200, 30, 90)"), "Painted takes any CSS color");
+    check("S-2 pattern", drawingOf(patterns[undefined]) !== drawingOf(patterns[17]), "no pattern is not the same as pattern 17");
+    for (const other of [0, "abc", -17]) check("S-2 pattern", drawingOf(patterns[other]) === drawingOf(patterns[17]), `pattern ${other} is drawn as 17`);
+
+    // Fasteners
+    for (const [type, card] of kinds) if (type !== "none") {
+      check("N-1 kinds", [...card.shadowRoot.querySelectorAll("#fasteners use")].every((use) => use.getAttribute("href").endsWith(type)), `${type} are drawn`);
+    }
+    const count = (card) => fastenersOf(card).at.length;
+    check("N-2 spacing", count(rows[0]) === 4 && count(rows[2]) === 6 && count(rows[4]) === 10 && count(rows[8]) === 18, "corners, then each long edge divided into the spacing's gaps");
+    check("N-3 ends", count(rows["0E"]) === 2 && fastenersOf(rows["0E"]).at.every(([, y]) => y === 28), "0E: one fastener at the middle of each end of a single row");
+    check("N-3 ends", count(rows["8E"]) === 16, "8E: one at each end, and the long edges divided by 8");
+    check("N-3 ends", count(twoRowsE) === count(twoRows8), "the E changes only single-row cards");
+    check("N-4 none left out", same(fastenersOf(rows[64]).at, fastenersOf(bare).at), "the controls and the head do not change the fasteners");
+    const color = (card) => card.shadowRoot.querySelector("#fasteners use").getAttribute("color");
+    check("N-5 color", color(colors.match) === "#1f63d6" && color(colors["#7a1f5c"]) === "#7a1f5c", "fasteners match the style, or have a color of their own");
+    document.documentElement.style.setProperty("--amber-color", "#ffc107");
+    colors.amber.setConfig({ type: "custom:lampster-card", entity: "light.the_lampster", fasteners: { color: "amber" } });
+    await wait(300);
+    check("N-5 color", color(colors.amber) === "#ffc107", `a color's name is the theme's color (${color(colors.amber)})`);
+  });
+</script>

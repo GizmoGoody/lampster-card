@@ -1,0 +1,469 @@
+/**
+ * The Lampster card: a tile card dressed in a metal or Lampster finish.
+ *
+ * The card wraps Home Assistant's own tile card, so the layout, actions,
+ * features and more-info dialog are exactly the tile card's. It only adds:
+ * - a style (finish) drawn behind the tile card, with a raised edge,
+ * - fasteners drawn on top of it, around the card's edge,
+ * - the features (such as the brightness slider) on the style, on a flat
+ *   patch of it, or in a console: channels pressed into the panel, and
+ * - a picture of The Lampster's head in place of the tile card's icon, shown
+ *   through the tile card's own "show entity picture" option. The light's
+ *   color fills the lens. The picture is built in memory; no files are written.
+ *
+ * Every tile card option works the same way here. The card's own options:
+ *   style, paint_color, head_color, pattern, features_style, and
+ *   fasteners: { type, color, spacing }
+ *
+ * Style "none" keeps the tile card's own look from the theme and adds only
+ * the head (in head_color) and the fasteners.
+ */
+import { html, LitElement, nothing, type TemplateResult } from "lit";
+import { classMap } from "lit/directives/class-map.js";
+import { styleMap } from "lit/directives/style-map.js";
+import { EDITOR_TYPE } from "../const";
+import type { Config, HassEntity, HomeAssistant, TileCard } from "../ha";
+import { resolveColor, rgbOf } from "../lampster/colors";
+import { drawStyle, GLOSS, textureFilters, type Look } from "../lampster/drawing";
+import { fastenerPositions, fastenerSymbols, parseSpacing } from "../lampster/fasteners";
+import { headPicture, lensColor } from "../lampster/head";
+import {
+  bezelOf, controlRadius, drawnRadius, findDeep, isTemperature, layoutSignature, styleControl, styleSlider,
+  type Area, type Box, type Controls,
+} from "./controls";
+import { explicit, MATCH, tileConfig, validate, type Settings } from "./options";
+import { cardStyles } from "./styles";
+
+/** What the card draws around the tile card, for its size and its controls' places. */
+interface Drawing {
+  styled: boolean;
+  bg: string;
+  texture: string;
+  gloss: string;
+  channels: Area[];
+  fasteners: string;
+}
+
+let instances = 0;
+
+export class LampsterCard extends LitElement {
+  static override styles = cardStyles;
+
+  // Keeps the ids inside the drawings unique on the page
+  private _prefix = `lc${instances++}`;
+  private _config?: Settings;
+  private _hass?: HomeAssistant;
+  private _preview?: boolean;
+  private _layout?: string;
+  private _tile?: TileCard;
+  private _drawing: Drawing = { styled: false, bg: "", texture: "", gloss: "", channels: [], fasteners: "" };
+
+  // The head: its housing's color, and the state object the tile card sees
+  private _housing?: string;
+  private _pictureKey?: string;
+  private _pictureUrl = "";
+  private _sourceState?: HassEntity;
+  private _innerState?: HassEntity;
+  private _lastPicture?: string;
+
+  // Following the tile card's layout
+  private _resize = new ResizeObserver(() => this._draw());
+  private _mutations = new MutationObserver(() => this._scheduleDraw());
+  private _watched = new WeakSet<Element>();
+  private _observed = new WeakSet<ShadowRoot>();
+  private _drawPending = false;
+  private _settling = false;
+  private _settleUntil = 0;
+  private _signature?: string;
+
+  // The color temperature sliders followed while dragged, and the console's color keys
+  private _following = new WeakSet<HTMLElement>();
+  private _swatches: HTMLElement[] = [];
+
+  static getConfigElement(): HTMLElement {
+    return document.createElement(EDITOR_TYPE);
+  }
+
+  static getStubConfig(hass: HomeAssistant): Config {
+    const entities = Object.keys(hass.states).filter((id) => id.startsWith("light."));
+    const entity = entities.find((id) => hass.entities?.[id]?.platform === "lampster") ?? entities[0] ?? "";
+    return explicit({ entity, features: [{ type: "light-brightness" }] });
+  }
+
+  setConfig(config: Config): void {
+    this._config = validate(config);
+    const tile = tileConfig(config);
+    if (this._tile) {
+      this._tile.setConfig(tile);
+      this._afterTileUpdate();
+    } else if (customElements.get("hui-tile-card")) {
+      this._createTile(tile);
+    } else {
+      // The tile card is loaded on demand; the card helpers load it
+      window.loadCardHelpers?.().then(async (helpers) => {
+        helpers.createCardElement({ type: "tile", entity: tile.entity });
+        await customElements.whenDefined("hui-tile-card");
+        if (!this._tile) this._createTile(tileConfig(this._config!));
+      });
+    }
+    this._draw();
+  }
+
+  private _createTile(config: Config): void {
+    const tile = document.createElement("hui-tile-card") as TileCard;
+    tile.classList.add("tile");
+    tile.setConfig(config);
+    this._tile = tile;
+    if (this._hass) tile.hass = this._innerHass(this._hass);
+    if (this._preview !== undefined) tile.preview = this._preview;
+    if (this._layout !== undefined) tile.layout = this._layout;
+    this.requestUpdate();
+    this._afterTileUpdate();
+  }
+
+  /** Redraw once the tile card has rendered, as the drawing follows its controls. */
+  private async _afterTileUpdate(): Promise<void> {
+    await this.updateComplete;
+    await this._tile?.updateComplete;
+    this._draw();
+  }
+
+  set hass(hass: HomeAssistant) {
+    this._hass = hass;
+    if (this._tile) this._tile.hass = this._innerHass(hass);
+    this._markPressed();
+  }
+
+  get hass(): HomeAssistant | undefined {
+    return this._hass;
+  }
+
+  // Dashboard properties the tile card uses
+  set preview(value: boolean) {
+    this._preview = value;
+    if (this._tile) this._tile.preview = value;
+  }
+
+  set layout(value: string) {
+    this._layout = value;
+    if (this._tile) this._tile.layout = value;
+  }
+
+  getCardSize(): number | Promise<number> {
+    if (this._tile?.getCardSize) return this._tile.getCardSize();
+    const features = this._config?.features?.length ?? 0;
+    return 1 + (this._config?.vertical ? 1 : 0) + features;
+  }
+
+  getGridOptions(): Record<string, unknown> {
+    if (this._tile?.getGridOptions) return this._tile.getGridOptions();
+    const inline = this._config?.features_position === "inline" && !this._config?.vertical;
+    const features = inline ? 0 : this._config?.features?.length ?? 0;
+    return { columns: 6, rows: 1 + features + (this._config?.vertical ? 1 : 0), min_columns: 6, min_rows: 1 };
+  }
+
+  protected override render(): TemplateResult {
+    const d = this._drawing;
+    return html`
+      <div class=${classMap({ frame: true, styled: d.styled })}>
+        <div class="clip" id="under">
+          <div class="layer" id="bg" style=${styleMap({ background: d.bg })}></div>
+          <svg class="layer" id="texture" .innerHTML=${d.texture}></svg>
+          <div class="layer" id="gloss" style=${styleMap({ background: d.gloss })}></div>
+          <div class="layer" id="channels">${d.channels.map((b) => html`<div
+            class=${classMap({ channel: true, rail: !!b.slide })}
+            style=${styleMap({ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, borderRadius: `${b.radius}px` })}
+          ></div>`)}</div>
+        </div>
+        ${this._tile ?? nothing}
+        <div class="clip" id="over">
+          <div class="layer" id="bevel"></div>
+          <svg class="layer" id="fasteners" .innerHTML=${d.fasteners}></svg>
+        </div>
+      </div>`;
+  }
+
+  protected override firstUpdated(): void {
+    this._resize.observe(this._frame!);
+  }
+
+  private get _frame(): HTMLElement | null {
+    return this.renderRoot?.querySelector<HTMLElement>(".frame") ?? null;
+  }
+
+  /**
+   * The Home Assistant object the tile card sees: the same, except that the
+   * light's entity picture is the head. The changed state object is reused
+   * until the real one or the picture changes, so the tile card does not
+   * redraw on unrelated state changes.
+   */
+  private _innerHass(hass: HomeAssistant): HomeAssistant {
+    const entity = this._config!.entity;
+    const stateObj = hass.states[entity];
+    if (!stateObj) return hass;
+    const picture = this._picture(stateObj);
+    if (this._sourceState !== stateObj || this._lastPicture !== picture) {
+      this._sourceState = stateObj;
+      this._lastPicture = picture;
+      this._innerState = { ...stateObj, attributes: { ...stateObj.attributes, entity_picture: picture } };
+    }
+    return { ...hass, states: { ...hass.states, [entity]: this._innerState! } };
+  }
+
+  private _picture(stateObj: HassEntity): string {
+    const housing = this._housing ?? "#b4b9be";
+    const lens = lensColor(stateObj);
+    const key = `${housing}|${lens}`;
+    if (this._pictureKey !== key) {
+      this._pictureKey = key;
+      this._pictureUrl = headPicture(lens, housing);
+    }
+    return this._pictureUrl;
+  }
+
+  /**
+   * The color temperature slider tells the light only when it is let go;
+   * this sends each new 100 K step while it is dragged too, at most every
+   * 200 ms (the last step is always sent), so The Lampster follows along.
+   */
+  private _followWhileDragged(slider: HTMLElement): void {
+    if (!isTemperature(slider) || this._following.has(slider)) return;
+    this._following.add(slider);
+    let sent: number | undefined, pending: number | undefined, timer: ReturnType<typeof setTimeout> | undefined;
+    let last = 0;
+    const send = () => {
+      timer = undefined;
+      if (pending === undefined || pending === sent) return;
+      sent = pending;
+      last = Date.now();
+      this._hass?.callService("light", "turn_on", { entity_id: this._config!.entity, color_temp_kelvin: sent });
+    };
+    slider.addEventListener("slider-moved", (ev) => {
+      const value = (ev as CustomEvent).detail?.value;
+      if (value === undefined) {
+        // Let go: Home Assistant's own slider sends the final value
+        clearTimeout(timer);
+        timer = undefined;
+        pending = sent = undefined;
+        return;
+      }
+      pending = value;
+      timer ??= setTimeout(send, Math.max(0, 200 - (Date.now() - last)));
+    });
+  }
+
+  /** Console: the color favorite matching the light's current color stays pressed. */
+  private _markPressed(): void {
+    if (!this._swatches.length) return;
+    const stateObj = this._hass?.states[this._config?.entity];
+    const current = stateObj?.state === "on" ? stateObj.attributes.rgb_color : null;
+    for (const swatch of this._swatches) {
+      const inner = swatch.shadowRoot?.querySelector("button");
+      const color = inner ? rgbOf(getComputedStyle(inner).backgroundColor) : [];
+      const match = Array.isArray(current) && color.length === 3 && color.every((v, i) => Math.abs(v - current[i]) <= 6);
+      swatch.toggleAttribute("lampster-pressed", match);
+    }
+  }
+
+  /** Where the tile card's icon and controls are, relative to the card, read from its rendered layout. */
+  private _controls(frame: HTMLElement): Controls {
+    const root = this._tile?.shadowRoot;
+    if (!root) return { icon: [], features: [], sliders: [], swatches: [], switches: [] };
+    // Positions in the card's own pixels, even while the card is scaled
+    // (the card editor's preview opens with a zoom animation)
+    const origin = frame.getBoundingClientRect();
+    const scale = origin.width / frame.offsetWidth || 1;
+    const box = (el: Element): Box | null => {
+      const r = el.getBoundingClientRect();
+      return r.width && r.height
+        ? { x: (r.left - origin.left) / scale, y: (r.top - origin.top) / scale, w: r.width / scale, h: r.height / scale }
+        : null;
+    };
+    const present = (b: Box | null): b is Box => b !== null;
+    // The tile card has up to two groups of features: one beside the name
+    // (inline) and one below it
+    const groups = [...root.querySelectorAll("hui-card-features")];
+    for (const group of groups) {
+      if (this._watched.has(group)) continue;
+      this._watched.add(group);
+      this._resize.observe(group);
+    }
+    // The areas the features take: each feature, except that each color
+    // favorite counts on its own (so the style shows between them); a group
+    // whose features cannot be told apart counts as one. An area's corner
+    // radius is its control's, so a channel around it follows the same curve.
+    const features: Area[] = [];
+    const sliders: HTMLElement[] = [];
+    const swatches: HTMLElement[] = [];
+    const switches: HTMLElement[] = [];
+    for (const group of groups) {
+      const parts = [...(group.shadowRoot?.querySelectorAll("hui-card-feature") ?? [])];
+      for (const el of parts) {
+        const keys = findDeep(el, "ha-favorite-color-button");
+        swatches.push(...keys);
+        const slide = findDeep(el, "ha-control-switch").length > 0;
+        // The feature itself, not its wrapper: a feature next to a divider
+        // line is padded to make room for the line
+        const inner = [...(el.shadowRoot?.children ?? [])].find((child) => child.tagName !== "STYLE") ?? el;
+        for (const area of keys.length ? keys : [inner]) {
+          const b = box(area);
+          if (b) features.push({ ...b, radius: controlRadius(area, scale), slide });
+        }
+        sliders.push(...findDeep(el, "ha-control-slider"));
+        switches.push(...findDeep(el, "ha-control-switch"));
+      }
+      if (!parts.length) features.push(...[box(group)].filter(present).map((b) => ({ ...b, radius: 12 })));
+    }
+    // Watch for controls that appear later (a feature's code can load after
+    // the card has drawn)
+    this._watchAdded(root);
+    for (const group of groups) this._watchAdded(group.shadowRoot, 6);
+    return { icon: [...root.querySelectorAll("ha-tile-icon, ha-tile-info")].map(box).filter(present), features, sliders, swatches, switches };
+  }
+
+  /**
+   * Redraw when elements are added inside a shadow root (and the shadow
+   * roots inside it, a few levels deep), such as a feature's control that
+   * renders after its code loads. Only additions count, not changes.
+   */
+  private _watchAdded(root: ShadowRoot | null, depth = 0): void {
+    if (!root) return;
+    if (!this._observed.has(root)) {
+      this._observed.add(root);
+      this._mutations.observe(root, { childList: true, subtree: true });
+    }
+    if (depth > 0) for (const el of root.querySelectorAll("*")) this._watchAdded(el.shadowRoot, depth - 1);
+  }
+
+  // A timer, not the next screen paint: paints stop when nothing on the page
+  // changes (and in background tabs), timers still run
+  private _scheduleDraw(): void {
+    if (this._drawPending) return;
+    this._drawPending = true;
+    setTimeout(() => {
+      this._drawPending = false;
+      this._draw();
+    }, 0);
+  }
+
+  /**
+   * After a draw, keep checking the layout (every 50 ms) for about a second:
+   * the tile card can move its features without changing size (fonts
+   * loading, the editor preview's opening animation, features that render late).
+   */
+  private _settle(signature: string): void {
+    this._signature = signature;
+    this._settleUntil = performance.now() + 1200;
+    if (this._settling) return;
+    this._settling = true;
+    const check = () => {
+      const frame = this._frame;
+      if (performance.now() > this._settleUntil || !this.isConnected || !frame) {
+        this._settling = false;
+        return;
+      }
+      if (layoutSignature(this._controls(frame)) !== this._signature) this._draw();
+      setTimeout(check, 50);
+    };
+    setTimeout(check, 50);
+  }
+
+  private _draw(): void {
+    const frame = this._frame;
+    if (!this._config || !frame) return;
+    const W = frame.clientWidth, H = frame.clientHeight;
+    if (!W || !H) return;
+    const p = this._prefix;
+    const { style, head_color: headColor, features_style: chosen } = this._config;
+    const paint = style === "none" ? resolveColor(headColor, this, "#bdbdbd") : resolveColor(this._config.paint_color, this, "#1f6f78");
+    const look = drawStyle(this._config, paint, p, W, H);
+    const controls = this._controls(frame);
+    this._settle(layoutSignature(controls));
+
+    const featuresStyle = look.theme ? "match" : chosen;
+    const inConsole = featuresStyle === "console";
+    const areas = featuresStyle === "match" ? [] : this._areas(controls, inConsole);
+    this._styleControls(controls, inConsole, look);
+    this._tile?.classList.toggle("light", look.tone === "light");
+    this._tile?.classList.toggle("dark", look.tone === "dark");
+
+    // The features' areas are kept clear of the texture (rust, wear or splatter)
+    let texture = look.svg;
+    if (areas.length && texture) {
+      const holes = areas.map((b) => `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="${b.radius}" fill="black" filter="url(#${p}edgeSoft)"/>`).join("");
+      texture = `<defs><mask id="${p}clear"><rect width="100%" height="100%" fill="white"/>${holes}</mask></defs><g mask="url(#${p}clear)">${texture}</g>`;
+    }
+    this._drawing = {
+      styled: !look.theme,
+      bg: look.bg,
+      texture: `<defs>${textureFilters(p, this._config.pattern)}</defs>${texture}`,
+      gloss: look.gloss ? GLOSS : "none",
+      channels: inConsole ? areas : [],
+      fasteners: this._fasteners(look, frame, inConsole),
+    };
+    this.requestUpdate();
+
+    // The head's housing follows the style, unless it has a color of its own
+    const housing = headColor === MATCH[0] ? look.housing : resolveColor(headColor, this, look.housing);
+    if (this._housing !== housing) {
+      this._housing = housing;
+      if (this._hass && this._tile) this._tile.hass = this._innerHass(this._hass);
+    }
+  }
+
+  /**
+   * The features' areas: on a flat patch of the style's base, each as large
+   * as its control; in a console, a channel around it, with corners
+   * concentric with the control's.
+   */
+  private _areas(controls: Controls, inConsole: boolean): Area[] {
+    const pad = inConsole ? 3 : 0;
+    return controls.features.map((b) => {
+      // A toggle rides close in its channel, like a magnet on a rail
+      const gap = b.slide ? Math.min(pad, 1.5) : pad;
+      const w = b.w + 2 * gap, h = b.h + 2 * gap;
+      return { x: b.x - gap, y: b.y - gap, w, h, radius: drawnRadius(b.radius + gap, w, h), slide: b.slide };
+    });
+  }
+
+  /**
+   * In a console, the controls look physical: a slatted slider bar, a loupe
+   * on the color temperature slider, color favorites as keys, and the toggle
+   * as a slide. This styles parts inside Home Assistant's controls; if that
+   * ever fails, they keep their usual look and the card still draws.
+   */
+  private _styleControls(controls: Controls, inConsole: boolean, look: Look): void {
+    try {
+      for (const slider of controls.sliders) {
+        styleSlider(slider, inConsole, bezelOf(look.metal));
+        this._followWhileDragged(slider);
+      }
+      for (const swatch of controls.swatches) styleControl(swatch, "lampster-key", inConsole);
+      for (const toggle of controls.switches) styleControl(toggle, "lampster-slide", inConsole);
+      this._swatches = inConsole ? controls.swatches : [];
+      this._markPressed();
+    } catch (err) {
+      console.warn("The Lampster card: could not style the controls", err);
+    }
+  }
+
+  /** The fasteners, smaller on a single-row card; none is ever left out. */
+  private _fasteners(look: Look, frame: HTMLElement, inConsole: boolean): string {
+    const { type, color: chosen, spacing } = this._config!.fasteners;
+    if (type === "none") return "";
+    const p = this._prefix;
+    const W = frame.clientWidth, H = frame.clientHeight;
+    const { gaps, ends } = parseSpacing(spacing)!;
+    const compact = H < 80; // a single row
+    // A console takes room around the features: move the fasteners outward
+    const edge = (compact ? 5 : 7) - (inConsole ? 1.5 : 0);
+    const size = type === "rivets" ? (compact ? 6.5 : 8) : (compact ? 7.5 : 9.5);
+    const color = chosen === "match" ? look.metal : resolveColor(chosen, this, look.metal);
+    const radius = drawnRadius(parseFloat(getComputedStyle(frame).borderTopLeftRadius) || 12, W, H);
+    return `<defs>${fastenerSymbols(p)}</defs>` +
+      fastenerPositions(gaps, W, H, radius, edge, compact && ends)
+        .map(([x, y], i) =>
+          `<use href="#${p}${type}" color="${color}" x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}"` +
+          ` transform="rotate(${type === "rivets" ? 0 : (i * 37) % 90} ${x} ${y})"/>`).join("");
+  }
+}
