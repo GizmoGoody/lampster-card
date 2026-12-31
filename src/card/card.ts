@@ -33,7 +33,7 @@ import { drawStyle, GLOSS, textureFilters, type Look } from "../lampster/drawing
 import { fastenerPositions, fastenerSymbols, parseSpacing } from "../lampster/fasteners";
 import { headPicture, lensColor } from "../lampster/head";
 import {
-  bezelOf, controlRadius, drawnRadius, findDeep, isTemperature, layoutSignature, styleControl, styleMenu, styleSlider,
+  bezelOf, controlRadius, drawnRadius, findDeep, isTemperature, layoutSignature, styleControl, styleMenu, styleScrubber, styleSlider,
   type Area, type Box, type Controls,
 } from "./controls";
 import { convert, CONVERTED } from "./convert";
@@ -366,7 +366,7 @@ export class LampsterCard extends LitElement {
   /** Where the tile card's icon and controls are, relative to the card, read from its rendered layout. */
   private _controls(frame: HTMLElement): Controls {
     const root = this._tile?.shadowRoot;
-    if (!root) return { icon: [], lines: [], features: [], sliders: [], swatches: [], switches: [], menus: [] };
+    if (!root) return { icon: [], lines: [], features: [], sliders: [], scrubbers: [], swatches: [], switches: [], menus: [] };
     // Positions in the card's own pixels, even while the card is scaled
     // (the card editor's preview opens with a zoom animation)
     const origin = frame.getBoundingClientRect();
@@ -392,6 +392,7 @@ export class LampsterCard extends LitElement {
     // radius is its control's, so a channel around it follows the same curve.
     const features: Area[] = [];
     const sliders: HTMLElement[] = [];
+    const scrubbers: HTMLElement[] = [];
     const swatches: HTMLElement[] = [];
     const switches: HTMLElement[] = [];
     const menus: HTMLElement[] = [];
@@ -411,6 +412,7 @@ export class LampsterCard extends LitElement {
           if (b) features.push({ ...b, radius: controlRadius(area, scale), slide, menu: found.length > 0 });
         }
         sliders.push(...findDeep(el, "ha-control-slider"));
+        scrubbers.push(...findDeep(el, "ha-control-scrubber"));
         switches.push(...findDeep(el, "ha-control-switch"));
       }
       if (!parts.length) features.push(...[box(group)].filter(present).map((b) => ({ ...b, radius: 12 })));
@@ -423,7 +425,7 @@ export class LampsterCard extends LitElement {
     const lines = info ? textLines(info, frame) : [];
     this._watchTexts(info);
     for (const group of groups) this._watchAdded(group.shadowRoot, 6);
-    return { icon: [...root.querySelectorAll("ha-tile-icon, ha-tile-info")].map(box).filter(present), lines, features, sliders, swatches, switches, menus };
+    return { icon: [...root.querySelectorAll("ha-tile-icon, ha-tile-info")].map(box).filter(present), lines, features, sliders, scrubbers, swatches, switches, menus };
   }
 
   /**
@@ -566,7 +568,7 @@ export class LampsterCard extends LitElement {
 
   /**
    * In a console, the controls look physical: a slatted slider bar, a loupe
-   * on the color temperature slider, color favorites as keys, and the toggle
+   * on the color temperature and color controls, color favorites as keys, and the toggle
    * as a slide. This styles parts inside Home Assistant's controls; if that
    * ever fails, they keep their usual look and the card still draws.
    */
@@ -576,6 +578,7 @@ export class LampsterCard extends LitElement {
         styleSlider(slider, inConsole, bezelOf(look.metal));
         this._followWhileDragged(slider);
       }
+      for (const scrubber of controls.scrubbers) styleScrubber(scrubber, inConsole, bezelOf(look.metal));
       for (const swatch of controls.swatches) styleControl(swatch, "lampster-key", inConsole);
       for (const toggle of controls.switches) styleControl(toggle, "lampster-slide", inConsole);
       for (const menu of controls.menus) styleMenu(menu, look.menu);
