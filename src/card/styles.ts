@@ -33,10 +33,8 @@ export const cardStyles = css`
   /* The badge is outside the tile card, and has its colors */
   .icon-badge.light { --secondary-text-color: #3c434b; }
   .icon-badge.dark { --secondary-text-color: #dadada; }
-  /* The plain area behind the title and state: only where its fade can be drawn */
-  #plain { display: none; }
-  @supports (mask-composite: intersect) { #plain { display: block; } }
   #fasteners { z-index: 2; }
+  .patch { position: absolute; }
   /* Channel features: a channel pressed into the panel */
   .channel {
     position: absolute; box-sizing: border-box;

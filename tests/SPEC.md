@@ -4,8 +4,8 @@ Every behavior has an ID, and each check starts with the ID it covers:
 
 - **unit**: `tests/unit/`, run by Vitest.
 - **browser**: `tests/browser/<page>.html`, run by the card package's runner on stand-ins for Home Assistant's elements (`stand-ins.js`). `looks.js` checks every card a page draws. The pages editor and standard run on the package's own stand-ins, with the lamps in `lampster.js`.
-- **pictures**: `tests/pictures/`. Every finish and option, saved as v1.0.0 saved them, is drawn by this build and by v1.0.0, on a dark and a light page. So they test the conversion (O-1) too. No pixel may differ. Features style and the features' position are always given, as their defaults changed since v1.0.0. The plain area behind the title and state (S-6), and their color on it, are left out of the pictures, as they are new. A picture counts only once the same one was drawn twice in a row, because the browser can take one before the last controls are painted. The pictures are drawn without transitions, because a key that is still pressing in is drawn a little differently each time.
-- **real HA**: `tests/ui/page_tests.js`, run by the card package's `card-ui.yml` on the newest Home Assistant, with a stand-in for the integration that adds the lamps in `tests/ui/devices.json`. It takes the package's standard tests too. A test's name starts with the IDs it covers: C-1 to C-3, C-5, C-6, S-6, N-1, P-1, P-3 to P-7, T-1, T-2, E-1 to E-3, E-6, E-8, E-10, B-1, V-6, V-8, V-11, O-1, O-3 and O-4. These tests fail when an update of Home Assistant renames the parts of its controls that the console look changes. The gallery shows every style, and its pictures can be compared with an earlier version (Actions > Real Home Assistant > Run workflow, with a baseline).
+- **pictures**: `tests/pictures/`. Every finish and option, saved as v1.0.0 saved them, is drawn by this build and by v1.0.0, on a dark and a light page. So they test the conversion (O-1) too. No pixel may differ. Features style and the features' position are always given, as their defaults changed since v1.0.0. What S-6 changes is left out of the pictures, as it is new. A picture counts only once the same one was drawn twice in a row, because the browser can take one before the last controls are painted. The pictures are drawn without transitions, because a key that is still pressing in is drawn a little differently each time.
+- **real HA**: `tests/ui/page_tests.js`, run by the card package's `card-ui.yml` on the newest Home Assistant, with a stand-in for the integration that adds the lamps in `tests/ui/devices.json`. It takes the package's standard tests too. A test's name starts with the IDs it covers: C-1 to C-3, C-5, C-6, S-6, S-7, N-1, P-1, P-3 to P-7, T-1, T-2, E-1 to E-3, E-6, E-8, E-10, B-1, V-6, V-8, V-11, O-1, O-3 and O-4. These tests fail when an update of Home Assistant renames the parts of its controls that the console look changes. The gallery shows every style, and its pictures can be compared with an earlier version (Actions > Real Home Assistant > Run workflow, with a baseline).
 
 The card package's standard checks (STD-1 to STD-12) run on the page standard. STD-12 is left out: the card has no keys of its own.
 
@@ -29,10 +29,11 @@ The card package's standard checks (STD-1 to STD-12) run on the page standard. S
 | --- | --- | --- |
 | S-1 | 21 finishes, each with its own look and a raised edge. None (theme) keeps the theme's own tile, with the head and the fasteners | styles, unit, pictures |
 | S-2 | A pattern number always gives the same drawing. Without one, a finish has its default look, which is not the same as 17. 0 is drawn as 17, and a minus sign is ignored | styles, unit, pictures |
-| S-3 | Dark text on a light style and light text on a dark one. None keeps the theme's. The title and state on a plain area: see S-6 | styles, pictures |
+| S-3 | Dark text on a light style and light text on a dark one. None keeps the theme's. The title and state: see S-6 | styles, pictures |
 | S-4 | Painted takes a theme color's name or any CSS color | styles, pictures |
 | S-5 | The head has the style's color, or its own | styles, pictures |
-| S-6 | Rusted, Painted, Army blue, green and red, Artsy black, green, red and white, and Color blue, green and red: the title and state sit on a plain area in the finish's own color, which fades out around them and is as wide as their text. The text is dark or light, whichever reads better on that color. The color is never shifted to reach 4.5:1, so Painted, Army green, Artsy red and Color red stay just below it, and the real HA test leaves out only their title and state (decided 2026-12-31) | unit, styles, real HA |
+| S-6 | The title and state: dark or light text, whichever reads better on the finish's own color. The finish is drawn as it is behind them, only rust, wear (with the star) and splatter are left out right behind each line of text: as wide as the line (or as its room, when it is cut off), with a soft edge outside the letters. It follows the name, the state and the card's width. No color is shifted, so the title or state on Painted, Army blue, Army red, Artsy red, Color blue, Color green and Color red is below 4.5:1, and the real HA test leaves them out by name (decided 2026-12-31) | unit, styles, real HA |
+| S-7 | With every features style, on every finish but None: the whole effect menu is the finish's own color, without the pattern, the channel's shading or Home Assistant's gray shade. Its text, icon and arrow are dark or light, whichever reads better. The color is never shifted, so the menu on Painted, Army green, Artsy red and Color red stays just below 4.5:1, and the real HA test leaves it out by name (decided 2026-12-31) | unit, real HA |
 
 ## Fasteners
 
@@ -49,7 +50,7 @@ The card package's standard checks (STD-1 to STD-12) run on the page standard. S
 | ID | Behavior | Tested by |
 | --- | --- | --- |
 | P-0 | Features style is Console by default | unit, features, real HA |
-| P-1 | Match: the features are on the style itself, with Home Assistant's look. Always so with None | styles, features, pictures |
+| P-1 | Match: the features are on the style itself, with Home Assistant's look (the effect menu: see S-7). Always so with None | styles, features, pictures |
 | P-2 | Flat and Console: rust, wear and splatter are kept off the features. The style shows between the color favorites | styles, features, pictures |
 | P-3 | Console: a channel around each feature and each color favorite, with an even gap and concentric corners, also on a scaled card (the editor's preview) and with a pill-shaped theme | features, pictures |
 | P-4 | Console: the brightness slider's bar is slatted and ends in a ridge | features, pictures |

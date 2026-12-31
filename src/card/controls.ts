@@ -14,17 +14,20 @@ export interface Area extends Box {
   radius: number;
   /** A toggle. */
   slide?: boolean;
+  /** A menu. */
+  menu?: boolean;
 }
 
 /** Where the tile card's icon and controls are, in the card's own pixels. */
 export interface Controls {
   icon: Box[];
-  /** The title and state's text. */
-  title?: Box;
+  /** The title and state: each line's text. */
+  lines: Box[];
   features: Area[];
   sliders: HTMLElement[];
   swatches: HTMLElement[];
   switches: HTMLElement[];
+  menus: HTMLElement[];
 }
 
 // Elements matching a selector, looking inside shadow roots (a few levels deep)
@@ -197,11 +200,24 @@ export function styleControl(control: HTMLElement, attribute: string, on: boolea
   control.toggleAttribute(attribute, on);
 }
 
+/**
+ * A menu in the finish's own color: its text, icon and arrow in the color
+ * that reads best on it, and no gray shade of Home Assistant's over it.
+ */
+export function styleMenu(menu: HTMLElement, plain: { text: string; shadow: string } | undefined): void {
+  for (const [property, value] of [
+    ["--primary-text-color", plain?.text], ["text-shadow", plain?.shadow], ["--control-select-menu-background-opacity", plain && "0"],
+  ] as const) {
+    if (value) menu.style.setProperty(property, value);
+    else menu.style.removeProperty(property);
+  }
+}
+
 // The measured layout as text, to tell whether it moved: positions and
 // sizes only. (The controls themselves cannot be turned into text: Home
 // Assistant's controls hold data that refers back to itself.)
 export const layoutSignature = (controls: Controls): string =>
-  [...controls.icon, ...(controls.title ? [controls.title] : []), ...controls.features].map((b: Box | Area) => `${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.w)},${Math.round(b.h)},${Math.round("radius" in b ? b.radius : 0)}`).join(";");
+  [...controls.icon, ...controls.lines, ...controls.features].map((b: Box | Area) => `${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.w)},${Math.round(b.h)},${Math.round("radius" in b ? b.radius : 0)}`).join(";");
 
 /** Whether a slider is Home Assistant's color temperature slider. */
 export const isTemperature = (slider: HTMLElement): boolean =>
