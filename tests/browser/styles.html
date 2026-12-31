@@ -63,25 +63,24 @@
       const light = ["polished", "brushed", "rusted"].includes(style) || /_(gold|white)$/.test(style);
       check(`S-3 ${style}`, style === "none" ? !["#1d2126", "#f4f4f4"].includes(text) : text === (light ? "#1d2126" : "#f4f4f4"), `the text's color (${text || "the theme's"})`);
     }
-    // The plain area behind the title and state
-    const area = (card) => card.shadowRoot.getElementById("plain"), infoOf = (card) => deep(tileOf(card), "ha-tile-info")[0];
-    // Where the area is full, from left to right: the text, and 1 px on each side
-    const full = (card) => [...area(card).style.maskImage.split("linear-gradient")[1].matchAll(/rgb\(0, 0, 0\) (-?[\d.]+)px/g)].map(([, at]) => Number(at));
-    const plain = { rusted: "dark", painted: "light", army_blue: "light", army_green: "dark", army_red: "light", artsy_black: "light", artsy_green: "dark", artsy_red: "light",
-      artsy_white: "dark", color_blue: "light", color_green: "dark", color_red: "light" };
+    // Rust, wear and splatter are left out right behind the title and state
+    const holes = (card) => [...card.shadowRoot.querySelectorAll("#texture .text-hole")], infoOf = (card) => deep(tileOf(card), "ha-tile-info")[0];
+    const across = (card) => { const [x, w] = ["x", "width"].map((name) => Number(holes(card)[0].getAttribute(name))); return [x, x + w]; };
+    const darkText = ["rusted", "army_gold", "army_green", "army_white", "artsy_gold", "artsy_green", "artsy_white", "color_gold", "color_green", "polished", "brushed"];
     for (const [style, [card]] of Object.entries(drawn)) {
-      check(`S-6 ${style}`, !!area(card).style.background === style in plain, style in plain ? "a plain area behind the title and state" : "no plain area");
-      if (!(style in plain)) continue;
+      const patterned = style === "rusted" || /^(army|artsy)_/.test(style);
+      check(`S-6 ${style}`, holes(card).length === (patterned ? 1 : 0), patterned ? "the pattern is left out behind the title" : "nothing is changed behind the title");
+      if (style === "none") continue;
       const text = getComputedStyle(infoOf(card)).color;
-      check(`S-6 ${style}`, text === (plain[style] === "dark" ? "rgb(29, 33, 38)" : "rgb(244, 244, 244)"), `${plain[style]} text on it (${text})`);
+      check(`S-6 ${style}`, text === (darkText.includes(style) ? "rgb(29, 33, 38)" : "rgb(244, 244, 244)"), `the title's color (${text})`);
     }
     const title = infoOf(long), room = title.getBoundingClientRect(), left = long.getBoundingClientRect().left;
     title.firstChild.data = "Lamp";
     await wait(200);
-    const short = full(long);
+    const short = across(long);
     title.firstChild.data = "A name that is much longer than the room beside the features";
     await wait(200);
-    check("S-6 width", short[1] < room.right - left - 20 && Math.abs(full(long)[1] - (room.right - left + 1)) < 1, `the area is as wide as the text, up to its room (${short}; ${full(long)})`);
+    check("S-6 width", short[1] < room.right - left - 20 && Math.abs(across(long)[1] - (room.right - left + 4)) < 1, `the hole is as wide as the text, up to its room (${short}; ${across(long)})`);
 
     check("S-4 paint", paint.shadowRoot.getElementById("bg").style.background.includes("rgb(200, 30, 90)"), "Painted takes any CSS color");
     check("S-2 pattern", drawingOf(patterns[undefined]) !== drawingOf(patterns[17]), "no pattern is not the same as pattern 17");

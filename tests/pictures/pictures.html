@@ -14,10 +14,10 @@
   // is taken is drawn a little differently each time
   const still = new CSSStyleSheet();
   still.replaceSync("*, *::before, *::after { transition: none !important; }");
-  // The plain area behind the title and state, and their color on it, are
-  // new since v1.0.0: the pictures are of everything else
+  // The pattern is left out behind the title and state, and their color can
+  // differ, since v1.0.0: the pictures are of everything else
   const asBefore = new CSSStyleSheet();
-  asBefore.replaceSync("#plain { display: none !important; } ha-tile-info { --primary-text-color: inherit !important; text-shadow: inherit !important; }");
+  asBefore.replaceSync(".beside-text { mask: none !important; } ha-tile-info { --primary-text-color: inherit !important; text-shadow: inherit !important; }");
   const attachShadow = Element.prototype.attachShadow;
   Element.prototype.attachShadow = function (init) {
     const root = attachShadow.call(this, init);

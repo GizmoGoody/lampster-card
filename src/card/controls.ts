@@ -21,8 +21,8 @@ export interface Area extends Box {
 /** Where the tile card's icon and controls are, in the card's own pixels. */
 export interface Controls {
   icon: Box[];
-  /** The title and state's text. */
-  title?: Box;
+  /** The title and state: each line's text. */
+  lines: Box[];
   features: Area[];
   sliders: HTMLElement[];
   swatches: HTMLElement[];
@@ -217,7 +217,7 @@ export function styleMenu(menu: HTMLElement, plain: { text: string; shadow: stri
 // sizes only. (The controls themselves cannot be turned into text: Home
 // Assistant's controls hold data that refers back to itself.)
 export const layoutSignature = (controls: Controls): string =>
-  [...controls.icon, ...(controls.title ? [controls.title] : []), ...controls.features].map((b: Box | Area) => `${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.w)},${Math.round(b.h)},${Math.round("radius" in b ? b.radius : 0)}`).join(";");
+  [...controls.icon, ...controls.lines, ...controls.features].map((b: Box | Area) => `${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.w)},${Math.round(b.h)},${Math.round("radius" in b ? b.radius : 0)}`).join(";");
 
 /** Whether a slider is Home Assistant's color temperature slider. */
 export const isTemperature = (slider: HTMLElement): boolean =>
