@@ -33,9 +33,9 @@ export const cardStyles = css`
   /* The badge is outside the tile card, and has its colors */
   .icon-badge.light { --secondary-text-color: #3c434b; }
   .icon-badge.dark { --secondary-text-color: #dadada; }
-  /* The plain area behind the title and state: only where its fade can be drawn */
-  #plain { display: none; }
-  @supports (mask-composite: intersect) { #plain { display: block; } }
+  /* The plain area behind each line of the title and state: a small margin
+     around the text, and then a soft edge */
+  .plain { position: absolute; padding: 1px 3px; margin: -1px -3px; border-radius: 3px; box-shadow: 0 0 6px 3px var(--plain-color); background: var(--plain-color); }
   #fasteners { z-index: 2; }
   /* Channel features: a channel pressed into the panel */
   .channel {

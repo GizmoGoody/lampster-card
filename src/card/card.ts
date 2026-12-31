@@ -42,7 +42,7 @@ import {
   cardLoadOf, checkConfig, compactNote, connectionBadgeOf, fullWidth, innerTileConfig, INTERACTIONS, MATCH, PREVIEW_VIEW, settings, viewChanges, type Settings,
 } from "./options";
 import { cardStyles } from "./styles";
-import { plainArea, textBox } from "./title";
+import { textLines } from "./title";
 
 /** What the card draws around the tile card, for its size and its controls' places. */
 interface Drawing {
@@ -51,7 +51,9 @@ interface Drawing {
   bg: string;
   texture: string;
   gloss: string;
-  plain: Record<string, string>;
+  /** The plain areas behind the title and state, and their color. */
+  plain: Box[];
+  plainColor: string;
   channels: Area[];
   fasteners: string;
 }
@@ -87,7 +89,7 @@ export class LampsterCard extends LitElement {
     this.requestUpdate();
     void this._afterTileUpdate();
   });
-  private _drawing: Drawing = { styled: false, tone: null, bg: "", texture: "", gloss: "", plain: {}, channels: [], fasteners: "" };
+  private _drawing: Drawing = { styled: false, tone: null, bg: "", texture: "", gloss: "", plain: [], plainColor: "", channels: [], fasteners: "" };
 
   // The head: its housing's color, and the state object the tile card sees
   private _housing?: string;
@@ -244,7 +246,10 @@ export class LampsterCard extends LitElement {
           <div class="layer" id="bg" style=${styleMap({ background: d.bg })}></div>
           <svg class="layer" id="texture" .innerHTML=${d.texture}></svg>
           <div class="layer" id="gloss" style=${styleMap({ background: d.gloss })}></div>
-          <div class="layer" id="plain" style=${styleMap(d.plain)}></div>
+          <div class="layer" id="plain" style=${styleMap({ "--plain-color": d.plainColor })}>${d.plain.map((b) => html`<div
+            class="plain"
+            style=${styleMap({ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` })}
+          ></div>`)}</div>
           <div class="layer" id="channels">${d.channels.map((b) => html`<div
             class=${classMap({ channel: true, rail: !!b.slide })}
             style=${styleMap({ left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px`, borderRadius: `${b.radius}px` })}
@@ -362,7 +367,7 @@ export class LampsterCard extends LitElement {
   /** Where the tile card's icon and controls are, relative to the card, read from its rendered layout. */
   private _controls(frame: HTMLElement): Controls {
     const root = this._tile?.shadowRoot;
-    if (!root) return { icon: [], features: [], sliders: [], swatches: [], switches: [] };
+    if (!root) return { icon: [], lines: [], features: [], sliders: [], swatches: [], switches: [] };
     // Positions in the card's own pixels, even while the card is scaled
     // (the card editor's preview opens with a zoom animation)
     const origin = frame.getBoundingClientRect();
@@ -413,10 +418,10 @@ export class LampsterCard extends LitElement {
     this._watchAdded(root);
     // The title and state: their text changes in place
     const info = root.querySelector("ha-tile-info");
-    const title = info ? textBox(info, frame) : undefined;
+    const lines = info ? textLines(info, frame) : [];
     this._watchTexts(info);
     for (const group of groups) this._watchAdded(group.shadowRoot, 6);
-    return { icon: [...root.querySelectorAll("ha-tile-icon, ha-tile-info")].map(box).filter(present), title, features, sliders, swatches, switches };
+    return { icon: [...root.querySelectorAll("ha-tile-icon, ha-tile-info")].map(box).filter(present), lines, features, sliders, swatches, switches };
   }
 
   /**
@@ -433,7 +438,7 @@ export class LampsterCard extends LitElement {
     if (depth > 0) for (const el of root.querySelectorAll("*")) this._watchAdded(el.shadowRoot, depth - 1);
   }
 
-  /** Redraw when a text inside an element changes: the plain area is as wide as the title and state. */
+  /** Redraw when a text inside an element changes: the plain area is as wide as each line. */
   private _watchTexts(el: Element | null): void {
     for (const root of el ? [el, el.shadowRoot] : []) {
       if (!root) continue;
@@ -518,7 +523,8 @@ export class LampsterCard extends LitElement {
       bg: look.bg,
       texture: `<defs>${textureFilters(p, pattern)}</defs>${texture}`,
       gloss: look.gloss ? GLOSS : "none",
-      plain: look.title && controls.title ? plainArea(look.title.color, controls.title) : {},
+      plain: look.title ? controls.lines : [],
+      plainColor: look.title?.color ?? "",
       channels: inConsole ? areas : [],
       fasteners: this._fasteners(look, frame, inConsole),
     };

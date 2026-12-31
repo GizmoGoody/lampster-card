@@ -32,7 +32,7 @@ The card package's standard checks (STD-1 to STD-12) run on the page standard. S
 | S-3 | Dark text on a light style and light text on a dark one. None keeps the theme's. The title and state on a plain area: see S-6 | styles, pictures |
 | S-4 | Painted takes a theme color's name or any CSS color | styles, pictures |
 | S-5 | The head has the style's color, or its own | styles, pictures |
-| S-6 | Rusted, Painted, Army blue, green and red, Artsy black, green, red and white, and Color blue, green and red: the title and state sit on a plain area in the finish's own color, which fades out around them and is as wide as their text. The text is dark or light, whichever reads better on that color. The color is never shifted to reach 4.5:1, so Painted, Army green, Artsy red and Color red stay just below it, and the real HA test leaves out only their title and state (decided 2026-12-31) | unit, styles, real HA |
+| S-6 | Rusted, Painted, Army blue, green and red, Artsy black, green, red and white, and Color blue, green and red: the title and state sit on a plain area in the finish's own color, only behind their text: each line has its own, as wide as the line (or as its room, when it is cut off), with a small margin and a soft edge outside the letters. It follows the name, the state and the card's width. Elsewhere the pattern shows. The text is dark or light, whichever reads better on that color. The color is never shifted to reach 4.5:1, so Painted, Army green, Artsy red and Color red stay just below it, and the real HA test leaves out only their title and state (decided 2026-12-31) | unit, styles, real HA |
 
 ## Fasteners
 
