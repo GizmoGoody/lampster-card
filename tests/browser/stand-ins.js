@@ -173,7 +173,7 @@ customElements.define("hui-card-features", class extends StandIn {
     this.shadowRoot.innerHTML = `<style>
       :host { display: grid; grid-template-columns: repeat(${columns}, minmax(0, 1fr)); gap: 12px var(--feature-column-gap); width: 100%;
         --feature-height: 42px; --feature-border-radius: var(--ha-card-features-border-radius, var(--ha-border-radius-lg, 12px));
-        --feature-column-gap: var(--ha-card-feature-column-gap, 12px); --feature-divider-inset: 12px; }
+        --feature-column-gap: var(--ha-card-feature-column-gap, 12px); --feature-divider-inset: var(--ha-card-feature-divider-inset, 12px); }
       .divided { box-sizing: border-box; margin-inline-start: calc(-1 * var(--feature-divider-inset));
         padding-inline-start: var(--feature-divider-inset); border-inline-start: var(--ha-card-feature-divider, 1px solid rgba(255, 255, 255, .25)); }
       .wide { grid-column: 1 / -1; }

@@ -23,7 +23,7 @@ import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { styleMap } from "lit/directives/style-map.js";
 import {
-  amongFeatures, cardActionFrom, CardMemory, clampCorners, iconBadge, iconBadgeStyles, InnerTile, nextView, placeIconBadges, showsConnection,
+  amongFeatures, cardActionFrom, CardMemory, clampCorners, evenColumns, iconBadge, iconBadgeStyles, InnerTile, nextView, placeIconBadges, showsConnection,
   type BadgeSurface, type Config, type HassEntity, type HomeAssistant, type IconBadge, type TileCard, type View,
 } from "@gizmogoody/card-package";
 import { CARD_TYPE, DOMAIN, EDITOR_TYPE } from "../const";
@@ -515,6 +515,7 @@ export class LampsterCard extends LitElement {
     const W = frame.clientWidth, H = frame.clientHeight;
     if (!W || !H) return;
     clampCorners(frame, this._tile);
+    evenColumns(this._tile);
     const p = this._prefix;
     const { finish, head_color: headColor, features_style: chosen, pattern } = settings;
     const paint = finish === "none" ? resolveColor(headColor, this, "#bdbdbd") : resolveColor(settings.paint_color, this, "#1f6f78");
@@ -525,7 +526,7 @@ export class LampsterCard extends LitElement {
     const featuresStyle = look.theme ? "match" : chosen;
     const inConsole = featuresStyle === "console";
     this._sizeInline(inConsole);
-    this._arrangeFeatures(inConsole);
+    this._arrangeFeatures();
     const areas = featuresStyle === "match" ? [] : this._areas(controls, inConsole);
     this._styleControls(controls, inConsole, look);
     this._tile?.classList.toggle("light", look.tone === "light");
@@ -619,19 +620,13 @@ export class LampsterCard extends LitElement {
    * The features below the name in two columns, as Home Assistant's own list
    * of features lays them out: it gives a last one alone in its row both
    * columns. The tile card asks for that only with a feature beside the name.
-   * In a console, the channels set the columns apart, without Home
-   * Assistant's line between them.
    */
-  private _arrangeFeatures(inConsole: boolean): void {
+  private _arrangeFeatures(): void {
     const below = this._tile?.shadowRoot?.querySelector<HTMLElement & { columns?: number }>('hui-card-features[slot="features"]');
     if (!below) return;
     const two = inline(this._config!);
     const columns = two ? 2 : 1;
     if (below.columns !== columns) below.columns = columns;
-    // Set on the list itself: Home Assistant's tile layout sets the line there
-    // too, with a feature beside the name
-    if (inConsole) below.style.setProperty("--ha-card-feature-divider", "none");
-    else below.style.removeProperty("--ha-card-feature-divider");
     const items = [...(below.shadowRoot?.querySelectorAll<HTMLElement>("hui-card-feature") ?? [])];
     const half = two && !lastWideOf(this._config!) && items.length % 2 ? items.at(-1) : undefined;
     for (const item of items) {

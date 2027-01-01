@@ -7,7 +7,7 @@ Every behavior has an ID, and each check starts with the ID it covers:
 - **pictures**: `tests/pictures/`. Every finish and option, saved as v1.0.0 saved them, is drawn by this build and by v1.0.0, on a dark and a light page. So they test the conversion (O-1) too. No pixel may differ. Features style and the features' position are always given, as their defaults changed since v1.0.0. What S-6 changes is left out of the pictures, as it is new. A picture counts only once the same one was drawn twice in a row, because the browser can take one before the last controls are painted. The pictures are drawn without transitions, because a key that is still pressing in is drawn a little differently each time.
 - **real HA**: `tests/ui/page_tests.js`, run by the card package's `card-ui.yml` on the newest Home Assistant, with a stand-in for the integration that adds the lamps in `tests/ui/devices.json`. It takes the package's standard tests too. A test's name starts with the IDs it covers: C-1 to C-3, C-5, C-6, S-6, S-7, N-1, P-1, P-3 to P-7, P-10, T-1, T-2, E-1 to E-3, E-6, E-8, E-10, B-1, V-1, V-6, V-7, V-8, V-11 to V-13, O-1, O-3 and O-4. These tests fail when an update of Home Assistant renames the parts of its controls that the console look changes. The gallery shows every style, and its pictures can be compared with an earlier version (Actions > Real Home Assistant > Run workflow, with a baseline).
 
-The card package's standard checks (STD-1 to STD-13) run on the page standard. STD-12 is left out: the card has no keys of its own.
+The card package's standard checks (STD-1 to STD-14) run on the page standard. STD-12 is left out: the card has no keys of its own.
 
 ## The card
 
@@ -61,7 +61,7 @@ The card package's standard checks (STD-1 to STD-13) run on the page standard. S
 | P-8 | Controls that render late are styled too | late |
 | P-9 | The keys press in with a short movement, and at once when the person asks for reduced motion. It is the only movement of the card's own | features |
 | P-10 | Console: the color (hue) marker is the same loupe, in the middle of its control, and the spectrum slides under it. Its glass shows the color it is on, also when the spectrum goes around. While the lamp is in white, the hue and saturation loupes are away, except while one is dragged | features, real HA |
-| P-11 | Console: no line between the two columns of features, with or without a feature beside the name. Match and Flat keep Home Assistant's | features, real HA |
+| P-11 | With every features style, and with or without a feature beside the name: no line between the two columns, and the theme's feature gap (12 px at first) between them. The feature beside the name has the width of the column below it | features, real HA |
 
 ## Color temperature
 
