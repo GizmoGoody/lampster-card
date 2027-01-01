@@ -122,7 +122,7 @@
       header.scrollIntoView({ block: "center" });
       await sleep(300);
       await realClick(header);
-      const compact = () => deep(deep(editor(), "ha-form").find((form) => form.id === "compact"), "ha-switch");
+      const compact = () => deep(deep(editor(), ".feature-switches ha-form")[0], "ha-switch");
       await until(() => compact().length === 1 && isShown(compact()[0]), "the only feature's switch");
       await sleep(800); // the section opens
       compact()[0].scrollIntoView({ block: "center" });
@@ -240,7 +240,7 @@
     localStorage.clear();
   });
 
-  test("P-11 columns: no line and 12 px between them in every features style, and the feature beside the title over the second column, clear of the fasteners", async () => {
+  test("P-11 columns: no line and 12 px between them in every features style, and the feature beside the title over the second column and 36 px high, clear of the fasteners", async () => {
     const wrong = [];
     for (const style of ["console", "flat", "match"]) for (const title_row of [false, true]) {
       localStorage.clear();
@@ -252,12 +252,30 @@
       const at = items().map((el) => el.getBoundingClientRect()), [left, right] = title_row ? at.slice(1) : at;
       const lines = items().filter((el) => parseFloat(getComputedStyle(el).borderInlineStartWidth) > 0).length, gap = right.left - left.right;
       const apart = title_row ? [at[0].left - right.left, at[0].right - right.right] : [0, 0];
-      const boxes = channels(card).map((el) => el.getBoundingClientRect());
+      const boxes = [...channels(card), ...items()].map((el) => el.getBoundingClientRect()), tall = title_row ? at[0].height : 36;
       const over = [...card.shadowRoot.querySelectorAll("#fasteners use")].map((el) => el.getBoundingClientRect())
         .filter((r) => boxes.some((c) => r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top)).length;
-      if (lines || over || Math.abs(gap - 12) > 0.6 || apart.some((by) => Math.abs(by) > 0.6)) wrong.push(`${style}, title row ${title_row ? "on" : "off"}: ${lines} lines, ${gap} px, ${apart.join(" and ")} px apart, ${over} fasteners over a channel`);
+      if (lines || over || Math.abs(tall - 36) > 0.6 || Math.abs(gap - 12) > 0.6 || apart.some((by) => Math.abs(by) > 0.6)) wrong.push(`${style}, title row ${title_row ? "on" : "off"}: ${lines} lines, ${gap} px, ${apart.join(" and ")} px apart, ${tall} px high, ${over} fasteners over a feature`);
     }
     expect(!wrong.length, wrong.join("; "));
+    localStorage.clear();
+  });
+
+  test("V-14 unavailable: collapsed while the lamp is, without a view action, and back to its view after", async () => {
+    localStorage.clear();
+    const config = { entity: lamp, features: feature("light-brightness", "light-effect"), views: { card_load: "expanded" } };
+    const card = await show(config);
+    const count = () => window.cardUi.featuresShown(card).length;
+    const info = () => tileOf(card).shadowRoot.querySelector("ha-tile-info");
+    await until(() => count() === 2, "the expanded view");
+    const states = hass().states;
+    card.hass = { ...hass(), states: { ...states, [lamp]: { ...states[lamp], state: "unavailable" } } };
+    await until(() => count() === 0, "the collapsed view while the lamp is unavailable");
+    await realClick(info());
+    await sleep(600);
+    expect(count() === 0, "a tap opened it");
+    card.hass = hass();
+    await until(() => count() === 2, "its view again");
     localStorage.clear();
   });
 
@@ -459,7 +477,7 @@
       panel.expanded = true;
       return panel;
     };
-    const form = (id) => until(() => editor.shadowRoot.getElementById(id), `the ${id} form`);
+    const form = (id) => until(() => (id === "compact" ? editor.shadowRoot.querySelector(".feature-switches ha-form") : editor.shadowRoot.getElementById(id)), `the ${id} form`);
     return { editor, saved, tile, section, form };
   };
 
@@ -530,7 +548,11 @@
     const selector = [titleBelow.includes(style) && "ha-tile-info", menuBelow.includes(style) && "ha-control-select-menu"].filter(Boolean).join(", ");
     return selector ? { unmeasured: { selector, reason: "the finish's own color; see S-6 and S-7" } } : {};
   };
-  gallery(() => [
+  // As in a dashboard's section, where Home Assistant makes the feature beside the title taller once others are below it
+  const inSection = () => setTimeout(() => {
+    for (const card of deep(document, "lampster-card")) if (card._config?.features_options?.title_row) card.layout = "grid";
+  }, 300);
+  gallery(() => (inSection(), [
     ...styles.map((style) => ({ name: style, config: { entity: lamp, style: { finish: style }, ...inline }, ...below(style) })),
     ...["polished", "rusted", "army_black", "artsy_white"].flatMap((style) => ["match", "flat", "console"].map((features_style) =>
       ({ name: `${style}, ${features_style}, all features`, config: { ...large, style: { finish: style }, features_options: { style: features_style } } }))),
@@ -557,5 +579,10 @@
     { name: "white light", config: { ...large, entity: "light.lampster_white", style: { finish: "rusted" } } },
     { name: "off", config: { ...large, entity: "light.lampster_off", style: { finish: "color_red" } }, ...below("color_red") },
     { name: "unavailable", config: { entity: "light.lampster_gone", style: { finish: "brushed" }, ...inline } },
-  ]);
+    // Disabled text: the effect menu of a lamp that is unavailable, beside the title
+    ...["brushed", "army_black"].map((finish) => ({
+      name: `disabled text, ${finish}`,
+      config: { entity: "light.lampster_gone", style: { finish }, features_options: { title_row: true }, features: feature("light-effect") },
+    })),
+  ]));
 })();

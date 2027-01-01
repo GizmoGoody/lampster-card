@@ -2,7 +2,7 @@
 // configuration as the editor saves it. Without a page to work on (a color
 // is only read on one), so the unit tests can check them.
 import {
-  cardActionOf, checkGroup, checkInteractions, checkOptions, connectionBadgeOption, doesAny, featuresIn, featuresStyleOption, groupOf, inCompact,
+  cardActionOf, cardLoadOption, checkGroup, checkInteractions, checkOptions, connectionBadgeOption, doesAny, featuresIn, featuresStyleOption, groupOf, inCompact,
   INTERACTIONS as INTERACTION_KEYS, isGroup, minimalInteractions, minimalOptions, minimalTile, optionsOf, setCompact, VIEW_ACTIONS, VIEW_DEFAULTS, withCardActions,
   type Config, type Interactions, type OptionGroup, type OptionGroups, type View,
 } from "@gizmogoody/card-package";
@@ -10,9 +10,6 @@ import { isColor } from "../lampster/colors";
 import { DEFAULT_PATTERN } from "../lampster/drawing";
 import { FASTENERS, SPACINGS } from "../lampster/fasteners";
 import { FINISHES, RANDOMIZED } from "../lampster/styles";
-
-/** The views the card can load in, with their labels. */
-export const CARD_LOADS: [View, string][] = [["collapsed", "Collapsed"], ["compact", "Compact"], ["expanded", "Expanded"]];
 
 /** The settings as the card uses them, defaults filled in. */
 export interface Settings {
@@ -60,7 +57,7 @@ export const GROUPS: OptionGroups = {
     style: { ...featuresStyleOption, needs: (c) => finishIn(c) !== "none" },
   },
   badges: { connection: connectionBadgeOption },
-  views: { card_load: { choices: CARD_LOADS, default: "collapsed" } },
+  views: { card_load: cardLoadOption },
 };
 // In each feature: whether it shows in the compact view
 const FEATURE_VIEWS: OptionGroup = { compact: { type: "boolean", default: false } };
@@ -89,13 +86,8 @@ export const lastWideOf = (config: Config): boolean => optionsOf(config, "featur
 export const PREVIEW_VIEW = new Map<string, View>();
 
 export const featuresOf = (config: Config): Config[] => (Array.isArray(config.features) ? config.features : []);
-/** The note on a card that can show its compact view, and has features, but none for it. */
-export const compactNote = (config: Config): string => {
-  const features = featuresOf(config);
-  return features.length && !features.some(inCompact) && (cardLoadOf(config) === "compact" || doesAny(config, ["view-compact", "view-cycle"], INTERACTIONS))
-    ? "The compact view shows no feature yet. To choose one, open this card's editor, open Views under The Lampster, turn on a feature under Show in the compact view, and select Save."
-    : "";
-};
+/** Whether something opens the compact view. */
+export const opensCompact = (config: Config): boolean => cardLoadOf(config) === "compact" || doesAny(config, ["view-compact", "view-cycle"], INTERACTIONS);
 
 /** A color that cannot be read, or one that is not allowed there, throws. */
 function checkColor(name: string, value: unknown, match: boolean): void {
@@ -132,10 +124,6 @@ export function settings(config: Config): Settings {
     fasteners: { type, color, spacing },
   };
 }
-
-/** Whether the card takes the section's full width, in every view: with its features inline. */
-export const fullWidth = (config: Config): boolean =>
-  inline(config) && featuresOf(config).length > 0;
 
 /** The tile card's part of the configuration: the card's own options left out, the card's defaults, the head as its picture. */
 export function tileConfig(config: Config): Config {

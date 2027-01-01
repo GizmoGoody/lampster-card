@@ -1,6 +1,7 @@
+import { compactNote, type Config } from "@gizmogoody/card-package";
 import { describe, expect, it } from "vitest";
 import { convert } from "../../src/card/convert";
-import { checkConfig, compactNote, innerTileConfig, minimal, settings, tileConfig } from "../../src/card/options";
+import { checkConfig, innerTileConfig, minimal, opensCompact, settings, tileConfig } from "../../src/card/options";
 import { connectionOf, type Connection } from "../../src/lampster/connection";
 import { contrast } from "../../src/lampster/colors";
 import { drawStyle } from "../../src/lampster/drawing";
@@ -159,11 +160,12 @@ describe("V-1, V-2, V-6, V-8 views", () => {
     expect(minimal({ entity, features: off, views: { card_load: "collapsed" }, tap_action: { action: "view-compact" }, icon_tap_action: { action: "toggle-lamp" } })).toEqual({ entity, features: [{ type: "toggle" }] });
   });
   it("notes a compact view without a feature", () => {
-    expect(compactNote({ entity, features: [features[0]] })).toMatch(/^The compact view shows no feature yet/);
+    const note = (config: Config) => compactNote(config, opensCompact(config), "The Lampster");
+    expect(note({ entity, features: [features[0]] })).toMatch(/^The compact view shows no feature yet/);
     const noView = { tap_action: { action: "none" }, double_tap_action: { action: "none" } };
-    expect(compactNote({ entity, features: [features[0]], ...noView })).toBe("");
-    expect(compactNote({ entity, features: [features[0]], ...noView, views: { card_load: "compact" } })).toMatch(/^The compact view shows no feature yet/);
-    expect([compactNote({ entity, features }), compactNote({ entity })]).toEqual(["", ""]);
+    expect(note({ entity, features: [features[0]], ...noView })).toBe("");
+    expect(note({ entity, features: [features[0]], ...noView, views: { card_load: "compact" } })).toMatch(/^The compact view shows no feature yet/);
+    expect([note({ entity, features }), note({ entity })]).toEqual(["", ""]);
   });
 });
 

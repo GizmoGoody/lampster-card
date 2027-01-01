@@ -7,7 +7,7 @@ Every behavior has an ID, and each check starts with the ID it covers:
 - **pictures**: `tests/pictures/`. Every finish and option, saved as v1.0.0 saved them, is drawn by this build and by v1.0.0, on a dark and a light page. So they test the conversion (O-1) too. No pixel may differ. Features style and the features' position are always given, as their defaults changed since v1.0.0. What S-6 changes is left out of the pictures, as it is new. A picture counts only once the same one was drawn twice in a row, because the browser can take one before the last controls are painted. The pictures are drawn without transitions, because a key that is still pressing in is drawn a little differently each time.
 - **real HA**: `tests/ui/page_tests.js`, run by the card package's `card-ui.yml` on the newest Home Assistant, with a stand-in for the integration that adds the lamps in `tests/ui/devices.json`. It takes the package's standard tests too. A test's name starts with the IDs it covers: C-1 to C-3, C-5, C-6, S-6, S-7, N-1, P-1, P-3 to P-7, P-10, T-1, T-2, E-1 to E-3, E-6, E-8, E-10, B-1, V-1, V-6, V-7, V-8, V-11 to V-13, O-1, O-3 and O-4. These tests fail when an update of Home Assistant renames the parts of its controls that the console look changes. The gallery shows every style, and its pictures can be compared with an earlier version (Actions > Real Home Assistant > Run workflow, with a baseline).
 
-The card package's standard checks (STD-1 to STD-14) run on the page standard. STD-12 is left out: the card has no keys of its own.
+The card package's standard checks (STD-1 to STD-16) run on the page standard. STD-12 is left out: the card has no keys of its own.
 
 ## The card
 
@@ -35,15 +35,16 @@ The card package's standard checks (STD-1 to STD-14) run on the page standard. S
 | S-6 | The title and state: dark or light text, whichever reads better on the finish's own color. The finish is drawn as it is behind them, only rust, wear (with the star) and splatter are left out right behind each line of text: as wide as the line (or as its room, when it is cut off), with a soft edge outside the letters. It follows the name, the state and the card's width. No color is shifted, so the title or state on Painted, Army blue, Army red, Artsy red, Color blue, Color green and Color red is below 4.5:1, and the real HA test leaves them out by name (decided 2026-12-31) | unit, styles, real HA |
 | S-7 | With every features style, on every finish but None: the whole effect menu is the finish's own color, without the pattern, the channel's shading or Home Assistant's gray shade. Its text, icon and arrow are dark or light, whichever reads better. The color is never shifted, so the menu on Painted, Army green, Artsy red and Color red stays just below 4.5:1, and the real HA test leaves it out by name (decided 2026-12-31) | unit, real HA |
 | S-8 | The corners follow the theme, and are the same in every view: a theme with rounder corners than half the title row gives the collapsed view's corners (28 px) everywhere | views, real HA |
+| S-9 | Disabled text, such as the effect menu's while the lamp is unavailable, is dark on a light finish and light on a dark one, at 38 % | real HA pictures |
 
 ## Fasteners
 
 | ID | Behavior | Tested by |
 | --- | --- | --- |
-| N-1 | Rivets, Phillips, Hex, Socket or None. Smaller on a single row, and in every view with the features inline, where they clear the channels in Console. The feature beside the name (`title_row`) is 36 px high in every view there, also where Home Assistant makes it 42 px | styles, pictures |
+| N-1 | Rivets, Phillips, Hex, Socket or None. Smaller on a single row, and in every view with the features inline, where they clear the channels in Console. The feature beside the name (`title_row`) is 36 px high in every view, with every features style, also where Home Assistant makes it 42 px | styles, pictures |
 | N-2 | The spacing is the number of gaps on each long edge (0: corners only). The short edges are halved while that is not closer than the long edges' gaps. All are the same distance from the edge, and the top and bottom match | styles, unit, pictures |
 | N-3 | An E after the spacing: on a single row, one fastener at each end in place of the corners. No effect on taller cards | styles, unit, pictures |
-| N-4 | No fastener is ever left out: in Match and Flat, some can be over the edge of a control beside the name | styles, pictures |
+| N-4 | No fastener is ever left out. With the features inline, none is over a feature, with every features style | styles, pictures, real HA |
 | N-5 | They match the style, or have a theme color or any CSS color | styles, pictures |
 
 ## Features style
@@ -93,7 +94,7 @@ The card package's standard checks (STD-1 to STD-14) run on the page standard. S
 
 | ID | Behavior | Tested by |
 | --- | --- | --- |
-| V-1 | Collapsed (the title row) when it loads, or Compact or Expanded with `views.card_load`. A view this browser remembers comes first. The lamp's state never changes the view | views, unit, real HA |
+| V-1 | Collapsed (the title row) when it loads, or Compact or Expanded with `views.card_load`. A view this browser remembers comes first. The lamp's state opens no view, and only an unavailable lamp closes one (V-14) | views, unit, real HA |
 | V-2 | A tap shows the compact view (the features turned on for it), and a double tap every feature. The same again collapses it | views, standard, unit, real HA |
 | V-3 | The finish, the fasteners and the channels follow the card's height | views |
 | V-4 | A tap among the features changes no view | views |
@@ -106,6 +107,7 @@ The card package's standard checks (STD-1 to STD-14) run on the page standard. S
 | V-11 | The height follows the view. With the features inline (`features_position: inline`, the default), the card has the section's full width in every view. With `bottom`, or a vertical card, it has the tile card's own columns | views, unit, real HA |
 | V-12 | Features in title row (`features_options.title_row`): off at first, and there only while the features are inline. Off: every feature is below the name, in two columns. On: the first feature of the view is beside it, and Collapsed has the first one in the list, without it being turned on for Compact. Every feature Home Assistant has for a light is one row, so each fits | features, views, editor, unit, real HA |
 | V-13 | Last feature full width (`features_options.last_full_width`): on at first, and there only while the features are inline. A last feature alone in its row takes both columns, and one of them when it is off | features, editor, real HA |
+| V-14 | While the lamp is unavailable, the card is collapsed and no view action opens it. The view it had is back with the lamp, and is the one this browser remembers | standard, real HA |
 
 ## Connection badge
 

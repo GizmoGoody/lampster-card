@@ -3,12 +3,12 @@
 // Features, Badges and Views
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import {
-  cardLoadField, choiceHelp, connectionBadgeField, createTileEditor, deviceField, editorStyles, featuresStyleField, fieldHelper, fieldLabel, fire, fromForm, groupOf, inCompact, innerSection, memo,
-  menuField, productSection, same, setCompact, toForm, type Config, type HomeAssistant, type TileEditor,
+  cardLoadField, choiceHelp, connectionBadgeField, createTileEditor, deviceField, editorStyles, featuresStyleField, featureSwitches, fieldHelper, fieldLabel, fire, fromForm, groupOf, innerSection, memo,
+  menuField, productSection, same, toForm, type Config, type HomeAssistant, type TileEditor,
 } from "@gizmogoody/card-package";
 import { DOMAIN, TILE_EDITOR_TYPE } from "../const";
 import { convert } from "../card/convert";
-import { CARD_LOADS, cardLoadOf, checkConfig, connectionBadgeOf, featuresOf, GROUPS, inline, INTERACTIONS, lastWideOf, MATCH, minimal, OWN_KEYS, PREVIEW_VIEW, settings, tileConfig, titleRowOf, type Settings } from "../card/options";
+import { cardLoadOf, checkConfig, connectionBadgeOf, GROUPS, inline, INTERACTIONS, lastWideOf, MATCH, minimal, OWN_KEYS, PREVIEW_VIEW, settings, tileConfig, titleRowOf, type Settings } from "../card/options";
 import { FASTENERS, fastenerPicture, GAPS, parseSpacing } from "../lampster/fasteners";
 import { collectionOf, COLLECTIONS, RANDOMIZED } from "../lampster/styles";
 
@@ -83,13 +83,6 @@ function featuresSchema({ finish, features_style }: Settings, twoColumns: boolea
     }] : []),
     ...(finish === "none" ? [] : [featuresStyleField(features_style, "finish")]),
   ];
-}
-
-/** A feature's name, as the tile card's editor shows it in its list of features. */
-function featureName(hass: HomeAssistant, type: string): string {
-  const custom = window.customCardFeatures?.find((feature) => `custom:${feature.type}` === type);
-  const localize = hass.localize as ((key: string) => string) | undefined;
-  return (custom?.name as string | undefined) || localize?.(`ui.panel.lovelace.editor.features.types.${type}.label`) || type;
 }
 
 const isLamp = (hass: HomeAssistant | undefined, id: string): boolean => id.startsWith("light.") && hass?.entities?.[id]?.platform === DOMAIN;
@@ -247,26 +240,9 @@ export class LampsterCardEditor extends LitElement {
           disconnected: "Show only when not connected: only while the lamp cannot be reached.",
         })], toForm({ connection }, GROUPS.badges), (changes) => this._saveGroup("badges", fromForm(changes, GROUPS.badges))))}
         ${innerSection("Views", html`
-          ${this._form("views", [cardLoadField(cardLoadOf(config), CARD_LOADS, titleRow ? { collapsed: "Collapsed: shows the title row, with the first feature beside the title." } : {})], { card_load: cardLoadOf(config) }, (changes) => this._saveGroup("views", changes))}
-          ${this._compactSwitches(hass, featuresOf(config))}`)}
+          ${this._form("views", [cardLoadField(cardLoadOf(config), undefined, titleRow ? { collapsed: "Collapsed: shows the title row, with the first feature beside the title." } : {})], { card_load: cardLoadOf(config) }, (changes) => this._saveGroup("views", changes))}
+          ${featureSwitches({ hass, features: config.features, changed: (features) => this._save({ ...this._config, features }) })}`)}
       `)}`;
-  }
-
-  /**
-   * Show in the compact view: a switch for each feature. They are here
-   * because the features are Home Assistant's own, and so are their settings.
-   */
-  private _compactSwitches(hass: HomeAssistant, features: Config[]): TemplateResult | typeof nothing {
-    if (!features.length) return nothing;
-    const schema = features.map((feature, i) => ({ name: String(i), label: featureName(hass, String(feature?.type)), selector: { boolean: {} } }));
-    const data = Object.fromEntries(features.map((feature, i) => [String(i), inCompact(feature)]));
-    return html`<div role="group" aria-labelledby="compactLabel" aria-describedby="compactHelp">
-      <div class="label" id="compactLabel">Show in the compact view</div>
-      <p class="hint" id="compactHelp">On: the feature also shows in the compact view. Off: only in the expanded view.</p>
-      ${this._form("compact", schema, data, (changes) => this._save({
-        ...this._config, features: features.map((feature, i) => (String(i) in changes ? setCompact(feature, changes[i] === true) : feature)),
-      }))}
-    </div>`;
   }
 
   /** A form, whose changed values alone go to changed: those shown can be defaults, which depend on the finish. */

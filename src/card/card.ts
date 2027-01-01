@@ -23,7 +23,8 @@ import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { styleMap } from "lit/directives/style-map.js";
 import {
-  amongFeatures, cardActionFrom, CardMemory, clampCorners, evenColumns, iconBadge, iconBadgeStyles, InnerTile, nextView, placeIconBadges, showsConnection,
+  amongFeatures, cardActionFrom, cardNotice, CardMemory, clampCorners, compactNote, connectionLook, evenColumns, fullWidth, iconBadge, iconBadgeStyles,
+  InnerTile, isAway, nextView, noticeStyles, placeIconBadges, showsConnection, shownView, sizeOptions,
   type BadgeSurface, type Config, type HassEntity, type HomeAssistant, type IconBadge, type TileCard, type View,
 } from "@gizmogoody/card-package";
 import { CARD_TYPE, DOMAIN, EDITOR_TYPE } from "../const";
@@ -37,9 +38,8 @@ import {
   type Area, type Box, type Controls,
 } from "./controls";
 import { convert, CONVERTED } from "./convert";
-import { cardNotice, noticeStyles } from "./notice";
 import {
-  cardLoadOf, checkConfig, compactNote, connectionBadgeOf, fullWidth, inline, innerTileConfig, INTERACTIONS, lastWideOf, MATCH, PREVIEW_VIEW, settings, viewChanges, type Settings,
+  cardLoadOf, checkConfig, connectionBadgeOf, inline, innerTileConfig, INTERACTIONS, lastWideOf, MATCH, opensCompact, PREVIEW_VIEW, settings, viewChanges, type Settings,
 } from "./options";
 import { cardStyles } from "./styles";
 import { textLines } from "./title";
@@ -59,10 +59,11 @@ interface Drawing {
 }
 
 // The badge at the bottom right of the head
+const BLUETOOTH = { icon: "mdi:bluetooth", off: "mdi:bluetooth-off" };
 const CONNECTION_BADGES: Record<Connection, IconBadge> = {
-  connected: { icon: "mdi:bluetooth", color: "var(--blue-color, #2196f3)", label: "Connected" },
+  connected: connectionLook(true, BLUETOOTH),
   resting: { icon: "mdi:sleep", color: "var(--secondary-text-color)", label: "Resting" },
-  disconnected: { icon: "mdi:bluetooth-off", color: "var(--secondary-text-color)", label: "Not connected" },
+  disconnected: connectionLook(false, BLUETOOTH),
 };
 
 let instances = 0;
@@ -145,8 +146,17 @@ export class LampsterCard extends LitElement {
     return this._inner.element;
   }
 
+  private get _light(): HassEntity | undefined {
+    return this._hass?.states[this._config?.entity ?? ""];
+  }
+
+  /** The view shown: collapsed while the lamp is unavailable, and the card's own view again after. */
+  private get _shown(): View {
+    return shownView(this._view, this._light);
+  }
+
   private _configureTile(): void {
-    this._inner.configure(innerTileConfig(this._config!, this._view));
+    this._inner.configure(innerTileConfig(this._config!, this._shown));
     void this._afterTileUpdate();
     this.requestUpdate();
   }
@@ -181,7 +191,7 @@ export class LampsterCard extends LitElement {
     ev.stopPropagation();
     const at = this._tapAt;
     this._tapAt = undefined;
-    if (at && amongFeatures(this._tile, at)) return;
+    if (isAway(this._light) || (at && amongFeatures(this._tile, at))) return;
     this._view = view;
     if (this._preview) PREVIEW_VIEW.set(this._config!.entity, view);
     else this._memory!.write({ view });
@@ -191,7 +201,9 @@ export class LampsterCard extends LitElement {
   set hass(hass: HomeAssistant) {
     const lamp = this._config?.entity ?? "";
     const changed = hass.states[lamp] !== this._hass?.states[lamp];
+    const away = isAway(this._light);
     this._hass = hass;
+    if (this._config && isAway(this._light) !== away) this._configureTile();
     this._inner.hass = this._config ? this._innerHass(hass) : hass;
     this._markPressed();
     if (changed) this._markColorLoupes();
@@ -225,7 +237,7 @@ export class LampsterCard extends LitElement {
   getCardSize(): number | Promise<number> {
     const tile = this._tile as (TileCard & { getCardSize?(): number | Promise<number> }) | undefined;
     if (tile?.getCardSize) return tile.getCardSize();
-    const config = this._config ? innerTileConfig(this._config, this._view) : {};
+    const config = this._config ? innerTileConfig(this._config, this._shown) : {};
     return 1 + (config.vertical ? 1 : 0) + (config.features?.length ?? 0);
   }
 
@@ -235,15 +247,14 @@ export class LampsterCard extends LitElement {
    * full width; this one does so in every view.
    */
   getGridOptions(): Config {
-    const options: Config = { ...(this._tile?.getGridOptions?.() ?? { columns: 6, min_columns: 6 }), rows: "auto" };
+    const options: Config = { ...sizeOptions(this._tile?.getGridOptions?.() ?? { columns: 6, min_columns: 6 }, fullWidth(this._config)), rows: "auto" };
     delete options.min_rows;
-    if (this._config && fullWidth(this._config)) options.columns = options.min_columns = 12;
     return options;
   }
 
   protected override render(): TemplateResult {
     const d = this._drawing;
-    const notice = cardNotice(this._preview && this._config ? [this._converted ? CONVERTED : "", compactNote(this._config)] : []);
+    const notice = cardNotice(this._preview && this._config ? [this._converted ? CONVERTED : "", compactNote(this._config, opensCompact(this._config), "The Lampster")] : []);
     this.toggleAttribute("noted", notice !== nothing);
     return html`${notice}
       <div class=${classMap({ frame: true, styled: d.styled })} @ll-custom=${this._interaction}>
@@ -525,7 +536,6 @@ export class LampsterCard extends LitElement {
 
     const featuresStyle = look.theme ? "match" : chosen;
     const inConsole = featuresStyle === "console";
-    this._sizeInline(inConsole);
     this._arrangeFeatures();
     const areas = featuresStyle === "match" ? [] : this._areas(controls, inConsole);
     this._styleControls(controls, inConsole, look);
@@ -637,17 +647,6 @@ export class LampsterCard extends LitElement {
   }
 
   /**
-   * In a console, the feature beside the name has the height of the icon in
-   * every view. On a dashboard, Home Assistant makes it higher once there are
-   * features below it, and its channel would then reach the fasteners.
-   */
-  private _sizeInline(inConsole: boolean): void {
-    const inline = this._tile?.shadowRoot?.querySelector<HTMLElement>('hui-card-features[slot="features-inline"]');
-    if (inConsole) inline?.style.setProperty("--feature-height", "var(--ha-space-9, 36px)");
-    else inline?.style.removeProperty("--feature-height");
-  }
-
-  /**
    * The fasteners; none is ever left out. They are smaller and closer to the
    * edge on a single row, and in every view of a card with its features
    * inline, where they clear the channels beside the name and below it.
@@ -659,7 +658,7 @@ export class LampsterCard extends LitElement {
     const W = frame.clientWidth, H = frame.clientHeight;
     const { gaps, ends } = parseSpacing(spacing)!;
     const single = H < 80; // a single row
-    const small = single || fullWidth(this._config!);
+    const small = single || fullWidth(this._config);
     // A console takes room around the features: move the fasteners outward
     const edge = (small ? 5 : 7) - (inConsole ? 1.5 : 0);
     const size = type === "rivets" ? (small ? 6.5 : 8) : (small ? 7.5 : 9.5);

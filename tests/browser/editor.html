@@ -22,7 +22,7 @@
     };
     const editor = await open(base);
     const last = () => editor.sent.at(-1);
-    const byId = (id) => editor.shadowRoot.getElementById(id);
+    const byId = (id) => (id === "compact" ? editor.shadowRoot.querySelector(".feature-switches ha-form") : editor.shadowRoot.getElementById(id));
     const edit = async (id, changes) => { byId(id).edit(changes); await wait(30); };
     const set = async (config) => { editor.sent.length = 0; editor.setConfig(config); await wait(30); };
     const sections = () => deep(editor, "ha-expansion-panel").map((panel) => textOf(panel.querySelector(":scope > [slot=header]")));
