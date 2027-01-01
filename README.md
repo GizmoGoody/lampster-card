@@ -43,7 +43,7 @@ Below the tile card's options, the **The Lampster** section adds:
 - **Features**: **Features style** (with a finish) is how the features' controls sit on it:
   - **Match style**: directly on the finish, which shows through them.
   - **Flat**: each on a patch of the finish's base color, without rust, wear or splatter.
-  - **Console** (the default): each in a channel pressed into the panel. The brightness slider's bar looks like a slatted roll-up door, the color temperature marker is a round loupe, the color favorites are keys that press in (the one matching the light stays pressed), and the toggle is a slide.
+  - **Console** (the default): each in a channel pressed into the panel. The brightness slider's bar looks like a slatted roll-up door, the color temperature and color markers are round loupes (color's stays in the middle while the spectrum slides under it), the color favorites are keys that press in (the one matching the light stays pressed), and the toggle is a slide.
 - **Badges**: **Connection badge** (see [Connection badge](#connection-badge)).
 - **Views**: **When the card loads**, and **Show in the compact view** for each feature (see [Views](#views)).
 

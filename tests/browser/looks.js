@@ -71,14 +71,14 @@ function checkLook({ title, config, card, expected }) {
   const swatches = deep(tile, "ha-favorite-color-button");
   const areas = deep(tile, "hui-card-feature").filter((f) => !deep(f, "ha-favorite-color-button").length).length + swatches.length;
   const channels = [...root.querySelectorAll("#channels .channel")];
-  const sliders = deep(tile, "ha-control-slider"), toggles = deep(tile, "ha-control-switch");
+  const sliders = deep(tile, "ha-control-slider"), scrubbers = deep(tile, "ha-control-scrubber"), toggles = deep(tile, "ha-control-switch");
   const isTemperature = (slider) => slider.getAttribute("mode") === "cursor";
   check(`P-2 ${title}`, texture.includes("clear)") === (style !== "match" && textured && areas > 0), "the texture is kept off the features with Flat and Console only");
   for (const slider of sliders.filter(isTemperature)) check(`T-1 ${title}`, slider.step === 100, `color temperature in steps of 100 K (${slider.step})`);
 
   if (style !== "console") {
     check(`P-1 ${title}`, !channels.length, "no channels");
-    check(`P-1 ${title}`, ![...sliders, ...swatches, ...toggles].some((el) => ["channel", "loupe", "key", "slide"].some((name) => el.hasAttribute(`lampster-${name}`))), "the controls keep Home Assistant's look");
+    check(`P-1 ${title}`, ![...sliders, ...scrubbers, ...swatches, ...toggles].some((el) => ["channel", "loupe", "key", "slide"].some((name) => el.hasAttribute(`lampster-${name}`))), "the controls keep Home Assistant's look");
     return;
   }
   check(`P-3 ${title}`, channels.length === areas, `a channel around each feature and color favorite (${channels.length} of ${areas})`);
@@ -91,6 +91,12 @@ function checkLook({ title, config, card, expected }) {
     check(`P-5 ${title}`, near(r.width, r.height, 0.5) && getComputedStyle(cursor).borderTopLeftRadius === "50%", "the loupe is round");
     check(`P-5 ${title}`, getComputedStyle(cursor).backgroundImage.includes("conic-gradient"), "in a beveled bezel");
   }
+  for (const scrubber of scrubbers) {
+    const marker = scrubber.shadowRoot.querySelector(".window"), r = marker.getBoundingClientRect(), all = scrubber.getBoundingClientRect();
+    check(`P-10 ${title}`, scrubber.hasAttribute("lampster-loupe") && getComputedStyle(marker).backgroundImage.includes("conic-gradient"), "the color marker is a loupe in a beveled bezel");
+    check(`P-10 ${title}`, near(r.width, r.height, 0.5) && r.height < all.height && getComputedStyle(marker).borderTopLeftRadius === "50%", "it is round");
+    check(`P-10 ${title}`, near(r.left + r.width / 2, all.left + all.width / 2) && near(r.top + r.height / 2, all.top + all.height / 2), "it is in the middle");
+  }
   check(`P-7 ${title}`, toggles.every((el) => el.hasAttribute("lampster-slide")), "the toggle is a slide");
   check(`P-6 ${title}`, swatches.every((el) => el.hasAttribute("lampster-key")), "the color favorites are keys");
   if (expected.pressed) {
@@ -101,8 +107,8 @@ function checkLook({ title, config, card, expected }) {
   // Each channel surrounds its control (not a padded wrapper) with an even
   // gap, and its corners follow the control's, in the card's own pixels
   const origin = frame.getBoundingClientRect(), scale = origin.width / frame.offsetWidth;
-  const controls = [...sliders, ...toggles, ...swatches, ...deep(tile, "[data-control]")].map((el) => {
-    const r = el.getBoundingClientRect(), shape = el.shadowRoot?.querySelector(".slider, .switch, button") ?? el;
+  const controls = [...sliders, ...scrubbers, ...toggles, ...swatches, ...deep(tile, "[data-control]")].map((el) => {
+    const r = el.getBoundingClientRect(), shape = el.shadowRoot?.querySelector(".slider, .scrubber, .switch, button") ?? el;
     const w = r.width / scale, h = r.height / scale;
     return { x: (r.left - origin.left) / scale, y: (r.top - origin.top) / scale, w, h, radius: Math.min(parseFloat(getComputedStyle(shape).borderTopLeftRadius) || 0, w / 2, h / 2) };
   });
