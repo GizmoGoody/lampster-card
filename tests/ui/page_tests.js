@@ -557,10 +557,11 @@
     ...colors("artsy", ["black", "gold", "green", "red", "white"]), ...colors("color", ["black", "blue", "gold", "green", "red"])];
   const inline = { features: feature("light-brightness", "light-effect") }; // the gallery shows every card expanded
   // Texts below 4.5:1, by name, as a finish's color is never shifted: the
-  // effect menu on four finishes, and the title and state on seven (the
-  // owner's decisions of 2026-12-31)
+  // effect menu on four finishes, and the title and state on eight (the
+  // owner's decisions of 2026-12-31, and of 2027-01-01 for Polished: with some
+  // pattern numbers, its reflections leave dark metal behind the title)
   const menuBelow = ["painted", "army_green", "artsy_red", "color_red"];
-  const titleBelow = ["painted", "army_blue", "army_red", "artsy_red", "color_blue", "color_green", "color_red"];
+  const titleBelow = ["polished", "painted", "army_blue", "army_red", "artsy_red", "color_blue", "color_green", "color_red"];
   const below = (style) => {
     const selector = [titleBelow.includes(style) && "ha-tile-info", menuBelow.includes(style) && "ha-control-select-menu"].filter(Boolean).join(", ");
     return selector ? { unmeasured: { selector, reason: "the finish's own color; see S-6 and S-7" } } : {};
