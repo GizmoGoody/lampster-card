@@ -549,9 +549,13 @@
     return selector ? { unmeasured: { selector, reason: "the finish's own color; see S-6 and S-7" } } : {};
   };
   // As in a dashboard's section, where Home Assistant makes the feature beside the title taller once others are below it
-  const inSection = () => setTimeout(() => {
-    for (const card of deep(document, "lampster-card")) if (card._config?.features_options?.title_row) card.layout = "grid";
-  }, 300);
+  // (the gallery adds its cards one after the other)
+  const inSection = () => {
+    const each = setInterval(() => {
+      for (const card of deep(document, "lampster-card")) if (card._config?.features_options?.title_row) card.layout = "grid";
+    }, 250);
+    setTimeout(() => clearInterval(each), 60000);
+  };
   gallery(() => (inSection(), [
     ...styles.map((style) => ({ name: style, config: { entity: lamp, style: { finish: style }, ...inline }, ...below(style) })),
     ...["polished", "rusted", "army_black", "artsy_white"].flatMap((style) => ["match", "flat", "console"].map((features_style) =>

@@ -143,7 +143,14 @@
               "color_temp",
               "rgb"
             ],
-            "supported_features": 36
+            "supported_features": 36,
+            "min_color_temp_kelvin": 2700,
+            "max_color_temp_kelvin": 6500,
+            "effect_list": [
+              "off",
+              "Rainbow",
+              "Breathe"
+            ]
           }
         },
         "sensor.lampster_gone_connection": {
