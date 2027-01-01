@@ -240,6 +240,27 @@
     localStorage.clear();
   });
 
+  test("P-11 columns: no line and 12 px between them in every features style, and the feature beside the title over the second column, clear of the fasteners", async () => {
+    const wrong = [];
+    for (const style of ["console", "flat", "match"]) for (const title_row of [false, true]) {
+      localStorage.clear();
+      const card = await show({ entity: lamp, features: all, fasteners: { spacing: 32 }, features_options: { style, title_row }, views: { card_load: "expanded" } });
+      card.layout = "grid";
+      const items = () => deep(tileOf(card), "hui-card-feature");
+      await until(() => items().length === all.length, "the features");
+      await sleep(1000);
+      const at = items().map((el) => el.getBoundingClientRect()), [left, right] = title_row ? at.slice(1) : at;
+      const lines = items().filter((el) => parseFloat(getComputedStyle(el).borderInlineStartWidth) > 0).length, gap = right.left - left.right;
+      const apart = title_row ? [at[0].left - right.left, at[0].right - right.right] : [0, 0];
+      const boxes = channels(card).map((el) => el.getBoundingClientRect());
+      const over = [...card.shadowRoot.querySelectorAll("#fasteners use")].map((el) => el.getBoundingClientRect())
+        .filter((r) => boxes.some((c) => r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top)).length;
+      if (lines || over || Math.abs(gap - 12) > 0.6 || apart.some((by) => Math.abs(by) > 0.6)) wrong.push(`${style}, title row ${title_row ? "on" : "off"}: ${lines} lines, ${gap} px, ${apart.join(" and ")} px apart, ${over} fasteners over a channel`);
+    }
+    expect(!wrong.length, wrong.join("; "));
+    localStorage.clear();
+  });
+
   test("C-6 new card: starts with The Lampster", async () => {
     const stub = customElements.get("lampster-card").getStubConfig(hass());
     expect(hass().entities[stub.entity]?.platform === "lampster", `it starts with ${stub.entity}`);
@@ -525,6 +546,14 @@
         features: [{ type: "light-brightness", views: { compact: true } }, ...feature("light-color", "light-color-temp")],
       },
     }))),
+    // The two columns in every features style, with a feature beside the title
+    ...["console", "match", "flat"].map((style) => ({
+      name: `columns, ${style}`,
+      config: {
+        entity: lamp, views: { card_load: "expanded" }, style: { head_color: "red" }, fasteners: { spacing: 16 }, features_options: { style, title_row: true },
+        features: feature("light-brightness", "light-color", "light-color-temp"),
+      },
+    })),
     { name: "white light", config: { ...large, entity: "light.lampster_white", style: { finish: "rusted" } } },
     { name: "off", config: { ...large, entity: "light.lampster_off", style: { finish: "color_red" } }, ...below("color_red") },
     { name: "unavailable", config: { entity: "light.lampster_gone", style: { finish: "brushed" }, ...inline } },

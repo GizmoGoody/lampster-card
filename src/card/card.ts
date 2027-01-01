@@ -23,7 +23,7 @@ import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { styleMap } from "lit/directives/style-map.js";
 import {
-  amongFeatures, cardActionFrom, CardMemory, clampCorners, iconBadge, iconBadgeStyles, InnerTile, nextView, placeIconBadges, showsConnection,
+  amongFeatures, cardActionFrom, CardMemory, clampCorners, evenColumns, iconBadge, iconBadgeStyles, InnerTile, nextView, placeIconBadges, showsConnection,
   type BadgeSurface, type Config, type HassEntity, type HomeAssistant, type IconBadge, type TileCard, type View,
 } from "@gizmogoody/card-package";
 import { CARD_TYPE, DOMAIN, EDITOR_TYPE } from "../const";
@@ -515,6 +515,7 @@ export class LampsterCard extends LitElement {
     const W = frame.clientWidth, H = frame.clientHeight;
     if (!W || !H) return;
     clampCorners(frame, this._tile);
+    evenColumns(this._tile);
     const p = this._prefix;
     const { finish, head_color: headColor, features_style: chosen, pattern } = settings;
     const paint = finish === "none" ? resolveColor(headColor, this, "#bdbdbd") : resolveColor(settings.paint_color, this, "#1f6f78");
