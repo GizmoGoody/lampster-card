@@ -5,7 +5,7 @@ Every behavior has an ID, and each check starts with the ID it covers:
 - **unit**: `tests/unit/`, run by Vitest.
 - **browser**: `tests/browser/<page>.html`, run by the card package's runner on stand-ins for Home Assistant's elements (`stand-ins.js`). `looks.js` checks every card a page draws. The pages editor and standard run on the package's own stand-ins, with the lamps in `lampster.js`.
 - **pictures**: `tests/pictures/`. Every finish and option, saved as v1.0.0 saved them, is drawn by this build and by v1.0.0, on a dark and a light page. So they test the conversion (O-1) too. No pixel may differ. Features style and the features' position are always given, as their defaults changed since v1.0.0. What S-6 changes is left out of the pictures, as it is new. A picture counts only once the same one was drawn twice in a row, because the browser can take one before the last controls are painted. The pictures are drawn without transitions, because a key that is still pressing in is drawn a little differently each time.
-- **real HA**: `tests/ui/page_tests.js`, run by the card package's `card-ui.yml` on the newest Home Assistant, with a stand-in for the integration that adds the lamps in `tests/ui/devices.json`. It takes the package's standard tests too. A test's name starts with the IDs it covers: C-1 to C-3, C-5, C-6, S-6, S-7, N-1, P-1, P-3 to P-7, T-1, T-2, E-1 to E-3, E-6, E-8, E-10, B-1, V-6, V-8, V-11, O-1, O-3 and O-4. These tests fail when an update of Home Assistant renames the parts of its controls that the console look changes. The gallery shows every style, and its pictures can be compared with an earlier version (Actions > Real Home Assistant > Run workflow, with a baseline).
+- **real HA**: `tests/ui/page_tests.js`, run by the card package's `card-ui.yml` on the newest Home Assistant, with a stand-in for the integration that adds the lamps in `tests/ui/devices.json`. It takes the package's standard tests too. A test's name starts with the IDs it covers: C-1 to C-3, C-5, C-6, S-6, S-7, N-1, P-1, P-3 to P-7, T-1, T-2, E-1 to E-3, E-6, E-8, E-10, B-1, V-1, V-6, V-7, V-8, V-11, O-1, O-3 and O-4. These tests fail when an update of Home Assistant renames the parts of its controls that the console look changes. The gallery shows every style, and its pictures can be compared with an earlier version (Actions > Real Home Assistant > Run workflow, with a baseline).
 
 The card package's standard checks (STD-1 to STD-12) run on the page standard. STD-12 is left out: the card has no keys of its own.
 
@@ -90,13 +90,13 @@ The card package's standard checks (STD-1 to STD-12) run on the page standard. S
 
 | ID | Behavior | Tested by |
 | --- | --- | --- |
-| V-1 | Collapsed (the title row) when it loads, or Expanded with `views.card_load`. The lamp's state never changes the view | views, unit |
+| V-1 | Collapsed (the title row) when it loads, or Compact or Expanded with `views.card_load`. A view this browser remembers comes first. The lamp's state never changes the view | views, unit, real HA |
 | V-2 | A tap shows the compact view (the features turned on for it), and a double tap every feature. The same again collapses it | views, standard, unit, real HA |
 | V-3 | The finish, the fasteners and the channels follow the card's height | views |
 | V-4 | A tap among the features changes no view | views |
 | V-5 | This browser remembers the view of each lamp's card | views, standard |
 | V-6 | Each interaction has a menu with the card's actions: Toggle lamp, Compact view, Expanded view and Cycle through the views. An icon tap toggles the lamp, with Home Assistant's own toggle action | views, editor, unit, real HA |
-| V-7 | When the card loads: Collapsed or Expanded | editor |
+| V-7 | When the card loads: Collapsed, Compact or Expanded | editor, unit, real HA |
 | V-8 | Show in the compact view: a switch for each feature, in the Views section, with Home Assistant's name for the feature. It is saved in the feature (`views.compact`), and Home Assistant's editor keeps it. All are off at first | editor, unit, real HA |
 | V-9 | While the dashboard is edited, the card starts expanded, and the dashboard's view is kept | views |
 | V-10 | While the dashboard is edited, a card that can show its compact view, and has features but none for it, says how to turn one on. One note, together with O-4's | views, unit |

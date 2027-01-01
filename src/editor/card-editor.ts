@@ -8,7 +8,7 @@ import {
 } from "@gizmogoody/card-package";
 import { DOMAIN, TILE_EDITOR_TYPE } from "../const";
 import { convert } from "../card/convert";
-import { cardLoadOf, checkConfig, connectionBadgeOf, featuresOf, GROUPS, INTERACTIONS, MATCH, minimal, OWN_KEYS, PREVIEW_VIEW, settings, tileConfig, type Settings } from "../card/options";
+import { CARD_LOADS, cardLoadOf, checkConfig, connectionBadgeOf, featuresOf, GROUPS, INTERACTIONS, MATCH, minimal, OWN_KEYS, PREVIEW_VIEW, settings, tileConfig, type Settings } from "../card/options";
 import { FASTENERS, fastenerPicture, GAPS, parseSpacing } from "../lampster/fasteners";
 import { collectionOf, COLLECTIONS, RANDOMIZED } from "../lampster/styles";
 
@@ -232,7 +232,7 @@ export class LampsterCardEditor extends LitElement {
           disconnected: "Show only when not connected: only while the lamp cannot be reached.",
         })], toForm({ connection }, GROUPS.badges), (changes) => this._saveGroup("badges", fromForm(changes, GROUPS.badges))))}
         ${innerSection("Views", html`
-          ${this._form("views", [cardLoadField(cardLoadOf(config))], { card_load: cardLoadOf(config) }, (changes) => this._saveGroup("views", changes))}
+          ${this._form("views", [cardLoadField(cardLoadOf(config), CARD_LOADS)], { card_load: cardLoadOf(config) }, (changes) => this._saveGroup("views", changes))}
           ${this._compactSwitches(hass, featuresOf(config))}`)}
       `)}`;
   }

@@ -151,6 +151,24 @@
     }
   });
 
+  test("V-1, V-7 when the card loads: Compact is offered and saved, shows its features, and a remembered view comes first", async () => {
+    localStorage.clear();
+    const features = [{ type: "light-brightness", views: { compact: true } }, { type: "light-effect" }];
+    const { saved, section, form } = await editorFor({ entity: lamp, features });
+    await section("Views");
+    const views = await form("views");
+    expect(["Collapsed", "Compact", "Expanded"].every((label, i, all) => JSON.stringify(views.schema).indexOf(`"${label}"`) > (i ? JSON.stringify(views.schema).indexOf(`"${all[i - 1]}"`) : 0)), `the choices (${JSON.stringify(views.schema)})`);
+    setForm(views, { card_load: "compact" });
+    await until(() => saved.at(-1)?.views?.card_load === "compact", "Compact to be saved");
+    const config = saved.at(-1), shown = (card, n) => until(() => window.cardUi.featuresShown(card).length === n, `${n} features`);
+    await shown(await show(config), 1);
+    const card = await show(config);
+    await realClick(tileOf(card).shadowRoot.querySelector("ha-tile-info"), 2);
+    await shown(card, 2);
+    await shown(await show(config), 2);
+    localStorage.clear();
+  });
+
   test("C-6 new card: starts with The Lampster", async () => {
     const stub = customElements.get("lampster-card").getStubConfig(hass());
     expect(hass().entities[stub.entity]?.platform === "lampster", `it starts with ${stub.entity}`);
