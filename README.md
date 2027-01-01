@@ -38,7 +38,7 @@ Below the tile card's options, the **The Lampster** section adds:
   - **Randomize** draws new reflections, rust, wear or splatter, or moves the sheen, and keeps every other setting. Brushed aluminum and None (theme) have nothing to randomize.
 - **Fasteners**:
   - **Fastener type**: Rivets, Phillips, Hex, Socket or None.
-  - **Fastener spacing**: only in the corners, or all the way around at 1/2, 1/4, 1/8, 1/16, 1/32 or 1/64 of the card's length. Every fastener is always drawn: with a close spacing on a single-row card, some are over the edge of a control.
+  - **Fastener spacing**: only in the corners, or all the way around at 1/2, 1/4, 1/8, 1/16, 1/32 or 1/64 of the card's length. Every fastener is always drawn. They are smaller when a feature sits beside the name, to fit above it; with **Match style** and **Flat**, some can still be over the edge of a control.
   - **Fastener color**: the finish's color (**Match style**), or any color you choose.
 - **Features**: **Features style** (with a finish) is how the features' controls sit on it:
   - **Match style**: directly on the finish, which shows through them.

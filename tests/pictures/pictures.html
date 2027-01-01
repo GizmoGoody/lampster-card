@@ -18,6 +18,10 @@
   // differ, since v1.0.0: the pictures are of everything else
   const asBefore = new CSSStyleSheet();
   asBefore.replaceSync(".beside-text { mask: none !important; } ha-tile-info { --primary-text-color: inherit !important; text-shadow: inherit !important; }");
+  // The fasteners are smaller on a taller card with features beside its
+  // name, since v1.0.0; they are compared on the other cards
+  const noFasteners = new CSSStyleSheet();
+  noFasteners.replaceSync("#fasteners { display: none !important; }");
   const attachShadow = Element.prototype.attachShadow;
   Element.prototype.attachShadow = function (init) {
     const root = attachShadow.call(this, init);
@@ -44,7 +48,7 @@
       card.hass = makeHass({}, hass);
       cell.append(card);
       document.body.append(cell);
-      card.shadowRoot.adoptedStyleSheets = [...card.shadowRoot.adoptedStyleSheets, asBefore];
+      card.shadowRoot.adoptedStyleSheets = [...card.shadowRoot.adoptedStyleSheets, asBefore, ...(config.features_position === "inline" && set.height > 80 ? [noFasteners] : [])];
     });
   });
 </script>

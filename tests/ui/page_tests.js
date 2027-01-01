@@ -238,6 +238,23 @@
     await until(() => card.shadowRoot.querySelectorAll("#fasteners use").length === 18, "18 fasteners");
   });
 
+  test("N-1 fasteners: clear of the control beside the name in Console, in the compact and the expanded view", async () => {
+    const features = [{ type: "light-brightness", views: { compact: true } }, ...feature("light-color-temp", "light-effect")];
+    for (const type of ["rivets", "hex"]) {
+      const card = await show({ entity: lamp, features, fasteners: { type, spacing: 32 }, views: { card_load: "expanded" } });
+      const drawn = () => [...card.shadowRoot.querySelectorAll("#fasteners use")].map((el) => el.getBoundingClientRect());
+      for (const [view, clicks, count] of [["expanded", 0, 3], ["compact", 1, 1]]) {
+        if (clicks) await realClick(tileOf(card).shadowRoot.querySelector("ha-tile-info"), clicks);
+        await until(() => window.cardUi.featuresShown(card).length === count, `the ${view} view`);
+        await sleep(1500);
+        const control = deep(tileOf(card), "ha-control-slider")[0].getBoundingClientRect();
+        const over = drawn().filter((r) => r.left < control.right && r.right > control.left && r.top < control.bottom && r.bottom > control.top);
+        expect(drawn().length > 60 && !over.length, `${over.length} of ${drawn().length} ${type} over the slider in the ${view} view (${over[0]?.bottom} past ${control.top})`);
+      }
+      localStorage.clear();
+    }
+  });
+
   test("P-3 console: a channel around each control, following its corners", async () => {
     const card = await show(large);
     const { brightness, temperature, keys, toggle } = await controls(card);
