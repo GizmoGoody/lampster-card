@@ -39,7 +39,7 @@ The card package's standard checks (STD-1 to STD-12) run on the page standard. S
 
 | ID | Behavior | Tested by |
 | --- | --- | --- |
-| N-1 | Rivets, Phillips, Hex, Socket or None. Smaller on a single row, and in every view with features beside the name, where they clear the first feature in Console | styles, pictures |
+| N-1 | Rivets, Phillips, Hex, Socket or None. Smaller on a single row, and in every view with features beside the name, where they clear the first feature in Console: it is 36 px high in every view there, also where Home Assistant makes it 42 px | styles, pictures |
 | N-2 | The spacing is the number of gaps on each long edge (0: corners only). The short edges are halved while that is not closer than the long edges' gaps. All are the same distance from the edge, and the top and bottom match | styles, unit, pictures |
 | N-3 | An E after the spacing: on a single row, one fastener at each end in place of the corners. No effect on taller cards | styles, unit, pictures |
 | N-4 | No fastener is ever left out: in Match and Flat, some can be over the edge of a control beside the name | styles, pictures |

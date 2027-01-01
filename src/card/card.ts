@@ -523,6 +523,7 @@ export class LampsterCard extends LitElement {
 
     const featuresStyle = look.theme ? "match" : chosen;
     const inConsole = featuresStyle === "console";
+    this._sizeInline(inConsole);
     const areas = featuresStyle === "match" ? [] : this._areas(controls, inConsole);
     this._styleControls(controls, inConsole, look);
     this._tile?.classList.toggle("light", look.tone === "light");
@@ -610,6 +611,17 @@ export class LampsterCard extends LitElement {
     } catch (err) {
       console.warn("The Lampster card: could not style the controls", err);
     }
+  }
+
+  /**
+   * In a console, the feature beside the name has the height of the icon in
+   * every view. On a dashboard, Home Assistant makes it higher once there are
+   * features below it, and its channel would then reach the fasteners.
+   */
+  private _sizeInline(inConsole: boolean): void {
+    const inline = this._tile?.shadowRoot?.querySelector<HTMLElement>('hui-card-features[slot="features-inline"]');
+    if (inConsole) inline?.style.setProperty("--feature-height", "var(--ha-space-9, 36px)");
+    else inline?.style.removeProperty("--feature-height");
   }
 
   /**
