@@ -23,7 +23,7 @@ import { html, LitElement, nothing, type TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { styleMap } from "lit/directives/style-map.js";
 import {
-  amongFeatures, cardActionFrom, cardNotice, CardMemory, clampCorners, compactNote, connectionLook, evenColumns, fullWidth, iconBadge, iconBadgeStyles,
+  amongFeatures, cardActionFrom, cardNotice, CardMemory, clampCorners, compactNote, connectionLook, disabledText, evenColumns, fullWidth, iconBadge, iconBadgeStyles,
   InnerTile, isAway, nextView, noticeStyles, placeIconBadges, showsConnection, shownView, sizeOptions,
   type BadgeSurface, type Config, type HassEntity, type HomeAssistant, type IconBadge, type TileCard, type View,
 } from "@gizmogoody/card-package";
@@ -617,6 +617,7 @@ export class LampsterCard extends LitElement {
       for (const swatch of controls.swatches) styleControl(swatch, "lampster-key", inConsole);
       for (const toggle of controls.switches) styleControl(toggle, "lampster-slide", inConsole);
       for (const menu of controls.menus) styleMenu(menu, look.menu);
+      disabledText(this._tile, look.tone ?? undefined, look.menu?.on);
       this._swatches = inConsole ? controls.swatches : [];
       this._markPressed();
       this._colorLoupes = [...controls.scrubbers, ...controls.sliders.filter((slider) => slider.getAttribute("mode") === "cursor" && !isTemperature(slider))];
