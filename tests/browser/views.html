@@ -119,6 +119,22 @@
     localStorage.clear();
     check("V-12 title row", count(await add("title row, below", { features: later, features_options: on, features_position: "bottom" })) === 0, "none with the features below the name");
 
+    // The corners: the same in every view, also with a theme rounder than the collapsed card can show
+    const corners = async (theme, card_load, config = {}) => {
+      localStorage.clear();
+      const el = await add(`corners ${theme}, ${card_load}`, { views: { card_load }, ...config });
+      el.parentElement.style.setProperty("--ha-card-border-radius", theme);
+      el.setConfig({ ...base, views: { card_load }, ...config });
+      await wait(100);
+      return [el.shadowRoot.querySelector(".frame"), tileOf(el).shadowRoot.querySelector("ha-card")].map((part) => getComputedStyle(part).borderTopLeftRadius).join(" ");
+    };
+    for (const [theme, expected] of [["60px", "28px 28px"], ["9999px", "28px 28px"], ["12px", "12px 12px"]])
+      for (const config of [{}, { style: { finish: "none" } }]) {
+        const found = [];
+        for (const view of ["collapsed", "compact", "expanded"]) found.push(await corners(theme, view, config));
+        check("S-8 corners", found.every((corner) => corner === expected), `a theme's ${theme}, ${config.style ? "no finish" : "a finish"}: ${found.join(", ")}`);
+      }
+
     // Wrong options
     const refusal = (bad) => {
       try { document.createElement(cardType).setConfig({ ...base, ...bad }); } catch (err) { return err.message; }

@@ -4,7 +4,8 @@ export const cardStyles = css`
   :host { display: block; height: 100%; }
   .frame {
     position: relative; height: 100%; box-sizing: border-box; isolation: isolate;
-    /* Exactly the tile card's own corners (ha-card), from the theme */
+    /* Exactly the tile card's own corners (ha-card), from the theme; the card
+       limits very round ones to what its collapsed view can show */
     border-radius: var(--ha-card-border-radius, var(--ha-border-radius-lg));
   }
   /* Only the decorations are clipped to the rounded outline; the tile

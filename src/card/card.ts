@@ -514,6 +514,7 @@ export class LampsterCard extends LitElement {
     if (!settings || !frame) return;
     const W = frame.clientWidth, H = frame.clientHeight;
     if (!W || !H) return;
+    this._clampCorners(frame);
     const p = this._prefix;
     const { finish, head_color: headColor, features_style: chosen, pattern } = settings;
     const paint = finish === "none" ? resolveColor(headColor, this, "#bdbdbd") : resolveColor(settings.paint_color, this, "#1f6f78");
@@ -632,6 +633,18 @@ export class LampsterCard extends LitElement {
       if (item === half) item.style.setProperty("--feature-columns", "2");
       else item.style.removeProperty("--feature-columns");
     }
+  }
+
+  /**
+   * The card's corners: the theme's, but never rounder than half the title
+   * row (one row of the tile card), so a theme with very round corners gives
+   * every view the corners the collapsed one can show.
+   */
+  private _clampCorners(frame: HTMLElement): void {
+    const row = this._tile && findDeep(this._tile, "ha-tile-container")[0]?.shadowRoot?.querySelector(".content");
+    const half = row ? parseFloat(getComputedStyle(row).minHeight) / 2 : NaN;
+    frame.style.removeProperty("--ha-card-border-radius");
+    if (half && parseFloat(getComputedStyle(frame).borderTopLeftRadius) > half) frame.style.setProperty("--ha-card-border-radius", `${half}px`);
   }
 
   /**
