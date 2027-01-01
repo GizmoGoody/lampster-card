@@ -275,6 +275,42 @@
     await until(() => keys.every((key) => getComputedStyle(part(key, "button")).boxShadow.includes("inset")), "raised keys");
   });
 
+  test("P-10 console: the color marker is a loupe that stays in the middle while the spectrum slides under it", async () => {
+    const card = await show({ entity: lamp, features: [{ type: "light-color", controls: "hue_saturation" }, { type: "light-color", controls: "saturation" }], views: { card_load: "expanded" } });
+    const scrubber = await until(() => deep(tileOf(card), "ha-control-scrubber")[0], "Home Assistant's hue control");
+    const saturation = await until(() => deep(tileOf(card), "ha-control-slider")[0], "the saturation slider");
+    const marker = await until(() => scrubber.shadowRoot.querySelector(".window"), "the marker");
+    await until(() => getComputedStyle(marker).backgroundImage.includes("conic-gradient"), "the bezel");
+    await until(() => getComputedStyle(part(saturation, ".slider .slider-track-cursor")).backgroundImage.includes("conic-gradient"), "the saturation slider's loupe");
+    const place = () => { const r = marker.getBoundingClientRect(), all = scrubber.getBoundingClientRect(); return { w: r.width, h: r.height, off: r.left + r.width / 2 - all.left - all.width / 2 }; };
+    const track = () => part(scrubber, ".track").getBoundingClientRect().left;
+    const glass = () => getComputedStyle(marker, "::after");
+    const { w, h, off } = place();
+    expect(w > 20 && Math.abs(w - h) < 0.5 && Math.abs(off) < 1, `the loupe is not round and in the middle (${w} by ${h}, ${off} off)`);
+    expect(glass().backgroundImage.includes("linear-gradient"), `the glass does not show the spectrum (${glass().backgroundImage})`);
+    const from = track();
+    scrubber.value = 120; // as after a drag: the feature takes the lamp's state from Home Assistant, not from the card
+    await until(() => Math.abs(track() - from) > 20, "the spectrum to slide");
+    await sleep(400);
+    expect(Math.abs(place().off) < 1, `the loupe moved (${place().off})`);
+    // In white, Home Assistant still gives the nearest color: the loupes are away
+    const markers = [marker, part(saturation, ".slider .slider-track-cursor")];
+    const shown = () => markers.filter((el) => getComputedStyle(el).display !== "none").length;
+    const inMode = (color_mode) => {
+      const now = hass(), light = now.states[lamp];
+      card.hass = { ...now, states: { ...now.states, [lamp]: { ...light, attributes: { ...light.attributes, color_mode } } } };
+    };
+    expect(shown() === 2, "a loupe is away in a color");
+    inMode("color_temp");
+    expect(shown() === 0, `${shown()} color loupes in white`);
+    scrubber.pressed = true;
+    await until(() => shown() === 1, "the loupe to show while it is dragged");
+    scrubber.pressed = false;
+    await until(() => shown() === 0, "the loupe to go when it is let go");
+    inMode("rgb");
+    expect(shown() === 2, "the loupes did not come back in a color");
+  });
+
   test("P-7 console: the toggle is a slide", async () => {
     const { toggle } = await controls(await show(large));
     await until(() => getComputedStyle(part(toggle, ".switch .button")).backgroundImage.includes("linear-gradient"), "the beveled tab");
@@ -387,6 +423,10 @@
     ...styles.map((style) => ({ name: style, config: { entity: lamp, style: { finish: style }, ...inline }, ...below(style) })),
     ...["polished", "rusted", "army_black", "artsy_white"].flatMap((style) => ["match", "flat", "console"].map((features_style) =>
       ({ name: `${style}, ${features_style}, all features`, config: { ...large, style: { finish: style }, features_options: { style: features_style } } }))),
+    ...["match", "console"].map((features_style) => ({
+      name: `color and color temperature, ${features_style}`,
+      config: { ...large, style: { head_color: "red" }, fasteners: { spacing: 16 }, features_options: { style: features_style }, features: feature("light-brightness", "light-color", "light-color-temp", "light-effect") },
+    })),
     { name: "white light", config: { ...large, entity: "light.lampster_white", style: { finish: "rusted" } } },
     { name: "off", config: { ...large, entity: "light.lampster_off", style: { finish: "color_red" } }, ...below("color_red") },
     { name: "unavailable", config: { entity: "light.lampster_gone", style: { finish: "brushed" }, ...inline } },

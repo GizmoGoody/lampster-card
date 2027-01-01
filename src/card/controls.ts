@@ -25,6 +25,8 @@ export interface Controls {
   lines: Box[];
   features: Area[];
   sliders: HTMLElement[];
+  /** Home Assistant's hue controls: a spectrum that slides under a marker in the middle. */
+  scrubbers: HTMLElement[];
   swatches: HTMLElement[];
   switches: HTMLElement[];
   menus: HTMLElement[];
@@ -71,11 +73,8 @@ export function controlRadius(el: Element, scale: number): number {
 /**
  * A slider in a channel: the unused part shows the channel's floor, and
  * the used part looks like a slatted roll-up door sliding along it, with no
- * handle; its end is a raised ridge. The color temperature slider's marker becomes a round loupe in a
- * beveled bezel of the card's material (bezel), filled with only the color
- * it is on: the slider's own gradient, magnified so far that one color
- * fills the glass, so it follows the marker while it is dragged. The
- * slider's shape is not changed, and the channel around it is concentric
+ * handle; its end is a raised ridge. The marker of a slider that shows a
+ * scale (color temperature, saturation) becomes a loupe. The slider's shape is not changed, and the channel around it is concentric
  * with it. This styles parts inside Home Assistant's slider; if an update
  * renames them, the slider simply keeps its usual look.
  *
@@ -83,6 +82,34 @@ export function controlRadius(el: Element, scale: number): number {
  * steps.
  */
 const TEMPERATURE_STEP = 100;
+
+/**
+ * A round loupe in a beveled bezel of the card's material (--lampster-bezel),
+ * filled with only the color it is on: the control's own gradient, magnified
+ * so far that one color fills the glass, so it follows the marker while it
+ * is dragged. The gradient repeats, as a hue control's value can be outside
+ * 0 to 1 while its spectrum goes around.
+ */
+const BEZEL = `
+  border: 0; border-radius: 50%; background: var(--lampster-bezel, #c3c8cc);
+  box-shadow: 0 0 3px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 0 rgba(0,0,0,.35);`;
+const glass = (gradient: string): string => `
+  inset: 4px; width: auto; height: auto; margin: 0; border-radius: 50%;
+  background:
+    radial-gradient(70% 55% at 32% 25%, rgba(255,255,255,.75), rgba(255,255,255,0) 60%),
+    radial-gradient(circle, rgba(0,0,0,0) 60%, rgba(0,0,0,.18)),
+    var(${gradient});
+  background-size: 100% 100%, 100% 100%, 100000% 100%;
+  background-position: 0 0, 0 0, calc(var(--value, 0) * 100%) 50%;
+  background-repeat: no-repeat, no-repeat, repeat-x;
+  box-shadow: inset 0 0 3px rgba(0,0,0,.5);`;
+/** Turn the loupe on (or off) for a control, in the bezel of the card's material. */
+function setLoupe(control: HTMLElement, on: boolean, bezel: string): void {
+  control.toggleAttribute("lampster-loupe", on);
+  if (on) control.style.setProperty("--lampster-bezel", bezel);
+  else control.style.removeProperty("--lampster-bezel");
+}
+
 let sliderSheet: CSSStyleSheet | undefined;
 export function styleSlider(slider: HTMLElement & { step?: number }, on: boolean, bezel: string): void {
   const root = slider.shadowRoot;
@@ -109,33 +136,21 @@ export function styleSlider(slider: HTMLElement & { step?: number }, on: boolean
       :host([lampster-loupe]) .slider .slider-track-cursor {
         --cursor-size: calc(var(--control-slider-thickness) - 4px);
         top: 50%; bottom: auto; margin-top: calc(var(--cursor-size) / -2);
-        width: var(--cursor-size); height: var(--cursor-size); border-radius: 50%;
-        background: var(--lampster-bezel, #c3c8cc);
-        box-shadow: 0 0 3px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.6), inset 0 -1px 0 rgba(0,0,0,.35);
+        width: var(--cursor-size); height: var(--cursor-size);${BEZEL}
       }
-      :host([lampster-loupe]) .slider .slider-track-cursor::after {
-        inset: 4px; width: auto; height: auto; margin: 0; border-radius: 50%;
-        background:
-          radial-gradient(70% 55% at 32% 25%, rgba(255,255,255,.75), rgba(255,255,255,0) 60%),
-          radial-gradient(circle, rgba(0,0,0,0) 60%, rgba(0,0,0,.18)),
-          var(--control-slider-background);
-        background-size: 100% 100%, 100% 100%, 100000% 100%;
-        background-position: 0 0, 0 0, calc(var(--value, 0) * 100%) 50%;
-        background-repeat: no-repeat;
-        box-shadow: inset 0 0 3px rgba(0,0,0,.5);
+      :host([lampster-loupe]) .slider .slider-track-cursor::after {${glass("--control-slider-background")}
       }
+      :host([lampster-loupe][lampster-away]) .container:not(.pressed) .slider .slider-track-cursor { display: none; }
     `);
   }
   if (!root.adoptedStyleSheets.includes(sliderSheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, sliderSheet];
-  const temperature = isTemperature(slider);
-  if (temperature && slider.step !== TEMPERATURE_STEP) slider.step = TEMPERATURE_STEP;
+  if (isTemperature(slider) && slider.step !== TEMPERATURE_STEP) slider.step = TEMPERATURE_STEP;
   // The slatted bar only for sliders whose unused part is a dim copy of the
   // bar (such as brightness); a slider showing a scale keeps its look
+  const scale = slider.getAttribute("mode") === "cursor";
   const opacity = parseFloat(getComputedStyle(slider).getPropertyValue("--control-slider-background-opacity"));
-  slider.toggleAttribute("lampster-channel", on && !temperature && !(opacity >= 1));
-  slider.toggleAttribute("lampster-loupe", on && temperature);
-  if (on && temperature) slider.style.setProperty("--lampster-bezel", bezel);
-  else slider.style.removeProperty("--lampster-bezel");
+  slider.toggleAttribute("lampster-channel", on && !scale && !(opacity >= 1));
+  setLoupe(slider, on && scale, bezel);
 }
 
 // A beveled ring in a material's color, lit from the top left
@@ -166,6 +181,9 @@ const CONTROL_SHEET = `
   @media (prefers-reduced-motion: reduce) {
     :host([lampster-key]) button { transition: none; }
   }
+  :host([lampster-loupe]) .window { top: 2px; bottom: 2px; width: auto; aspect-ratio: 1;${BEZEL} }
+  :host([lampster-loupe]) .window::after { content: ""; position: absolute;${glass("--control-scrubber-background")} }
+  :host([lampster-loupe][lampster-away]) .container:not(.pressed) .window { display: none; }
   :host([lampster-slide]) .switch .background,
   :host([lampster-slide]) .switch:hover .background,
   :host([lampster-slide]) .switch:focus-visible .background { opacity: 0 !important; }
@@ -201,6 +219,15 @@ export function styleControl(control: HTMLElement, attribute: string, on: boolea
   }
   if (!root.adoptedStyleSheets.includes(controlSheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, controlSheet];
   control.toggleAttribute(attribute, on);
+}
+
+/**
+ * A hue control: its marker becomes the same loupe, and stays in the middle
+ * while the spectrum slides under it, as Home Assistant has it.
+ */
+export function styleScrubber(scrubber: HTMLElement, on: boolean, bezel: string): void {
+  styleControl(scrubber, "lampster-loupe", on);
+  setLoupe(scrubber, on, bezel);
 }
 
 /**

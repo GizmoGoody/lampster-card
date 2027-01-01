@@ -26,6 +26,10 @@
     }
     addCard("all features below, console", { style: "polished", features_style: "console", features: everyFeature }, { height: 320, width: 420 });
     const inConsole = (style) => ({ style, features_style: "console", ...large });
+    // The owner's features: brightness beside the name, then color and color temperature
+    const colors = { fasteners: { spacing: 16 }, head_color: "red", ...large, features: features("light-brightness", "light-color", "light-color-temp", "light-effect") };
+    for (const features_style of ["match", "console"]) addCard(`color, ${features_style}`, { style: "polished", features_style, ...colors }, size);
+    addCard("color, pill theme", { style: "polished", features_style: "console", ...colors }, { ...size, className: "pill" });
     addCard("pill theme", inConsole("polished"), { ...size, className: "pill" });
     addCard("scaled to 80% (editor preview)", inConsole("rusted"), { ...size, className: "scaled" });
     addCard("scaled to 80%, pill theme", inConsole("color_gold"), { ...size, className: "scaled pill" });

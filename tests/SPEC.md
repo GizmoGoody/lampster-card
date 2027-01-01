@@ -5,7 +5,7 @@ Every behavior has an ID, and each check starts with the ID it covers:
 - **unit**: `tests/unit/`, run by Vitest.
 - **browser**: `tests/browser/<page>.html`, run by the card package's runner on stand-ins for Home Assistant's elements (`stand-ins.js`). `looks.js` checks every card a page draws. The pages editor and standard run on the package's own stand-ins, with the lamps in `lampster.js`.
 - **pictures**: `tests/pictures/`. Every finish and option, saved as v1.0.0 saved them, is drawn by this build and by v1.0.0, on a dark and a light page. So they test the conversion (O-1) too. No pixel may differ. Features style and the features' position are always given, as their defaults changed since v1.0.0. What S-6 changes is left out of the pictures, as it is new. A picture counts only once the same one was drawn twice in a row, because the browser can take one before the last controls are painted. The pictures are drawn without transitions, because a key that is still pressing in is drawn a little differently each time.
-- **real HA**: `tests/ui/page_tests.js`, run by the card package's `card-ui.yml` on the newest Home Assistant, with a stand-in for the integration that adds the lamps in `tests/ui/devices.json`. It takes the package's standard tests too. A test's name starts with the IDs it covers: C-1 to C-3, C-5, C-6, S-6, S-7, N-1, P-1, P-3 to P-7, T-1, T-2, E-1 to E-3, E-6, E-8, E-10, B-1, V-1, V-6, V-7, V-8, V-11, O-1, O-3 and O-4. These tests fail when an update of Home Assistant renames the parts of its controls that the console look changes. The gallery shows every style, and its pictures can be compared with an earlier version (Actions > Real Home Assistant > Run workflow, with a baseline).
+- **real HA**: `tests/ui/page_tests.js`, run by the card package's `card-ui.yml` on the newest Home Assistant, with a stand-in for the integration that adds the lamps in `tests/ui/devices.json`. It takes the package's standard tests too. A test's name starts with the IDs it covers: C-1 to C-3, C-5, C-6, S-6, S-7, N-1, P-1, P-3 to P-7, P-10, T-1, T-2, E-1 to E-3, E-6, E-8, E-10, B-1, V-1, V-6, V-7, V-8, V-11, O-1, O-3 and O-4. These tests fail when an update of Home Assistant renames the parts of its controls that the console look changes. The gallery shows every style, and its pictures can be compared with an earlier version (Actions > Real Home Assistant > Run workflow, with a baseline).
 
 The card package's standard checks (STD-1 to STD-12) run on the page standard. STD-12 is left out: the card has no keys of its own.
 
@@ -54,11 +54,12 @@ The card package's standard checks (STD-1 to STD-12) run on the page standard. S
 | P-2 | Flat and Console: rust, wear and splatter are kept off the features. The style shows between the color favorites | styles, features, pictures |
 | P-3 | Console: a channel around each feature and each color favorite, with an even gap and concentric corners, also on a scaled card (the editor's preview) and with a pill-shaped theme | features, pictures |
 | P-4 | Console: the brightness slider's bar is slatted and ends in a ridge | features, pictures |
-| P-5 | Console: the color temperature marker is a round loupe in a bezel of the style's metal, showing the color it is on | features, pictures |
+| P-5 | Console: the color temperature marker is a round loupe in a bezel of the style's metal, showing the color it is on. So is the saturation slider's, also while the lamp is off | features, pictures |
 | P-6 | Console: color favorites are keys, and the one with the light's color stays pressed | features, pictures |
 | P-7 | Console: the toggle is a slide on a rail | features, pictures |
 | P-8 | Controls that render late are styled too | late |
 | P-9 | The keys press in with a short movement, and at once when the person asks for reduced motion. It is the only movement of the card's own | features |
+| P-10 | Console: the color (hue) marker is the same loupe, in the middle of its control, and the spectrum slides under it. Its glass shows the color it is on, also when the spectrum goes around. While the lamp is in white, the hue and saturation loupes are away, except while one is dragged | features, real HA |
 
 ## Color temperature
 

@@ -78,6 +78,23 @@ customElements.define("ha-control-slider", class extends StandIn {
   }
 });
 
+// ha-control-scrubber: the hue control, a spectrum that slides under a marker in the middle
+customElements.define("ha-control-scrubber", class extends StandIn {
+  connectedCallback() {
+    this.shadowRoot.innerHTML = `<style>
+      :host { display: block; --control-scrubber-thickness: var(--feature-height, 42px); --control-scrubber-border-radius: var(--feature-border-radius, 12px);
+        --control-scrubber-background: linear-gradient(to right, ${[0, 60, 120, 180, 240, 300, 360].map((hue) => `hsl(${hue} 100% 50%)`).join(", ")});
+        height: var(--control-scrubber-thickness); width: 100%; }
+      .container { position: relative; height: 100%; width: 100%; --window-width: calc(var(--control-scrubber-thickness) / 2.5); }
+      .scrubber { position: relative; height: 100%; width: 100%; border-radius: var(--control-scrubber-border-radius); overflow: hidden; }
+      .track { position: absolute; top: 0; height: 100%; left: 50%; width: 300%; background: var(--control-scrubber-background);
+        background-size: calc(100% / 3) 100%; background-repeat: repeat-x; transform: translate3d(calc((1 + var(--value, 0)) * -100% / 3), 0, 0); }
+      .window { position: absolute; top: 0; bottom: 0; left: 50%; width: var(--window-width); transform: translateX(-50%); box-sizing: border-box;
+        border: 2px solid white; border-radius: min(var(--control-scrubber-border-radius), 8px); }
+    </style><div class="container" style="--value: ${240 / 360}"><div class="scrubber"><div class="track"></div><div class="window"></div></div></div>`;
+  }
+});
+
 // ha-favorite-color-button: one color favorite
 customElements.define("ha-favorite-color-button", class extends StandIn {
   connectedCallback() {
@@ -116,6 +133,7 @@ const featureStyles = `ha-control-switch { --control-switch-padding: 0px; }`;
 const FEATURE_HTML = {
   "light-brightness": () => `<ha-control-slider></ha-control-slider>`,
   "light-color-temp": () => `<ha-control-slider mode="cursor"></ha-control-slider>`,
+  "light-color": () => `<ha-control-scrubber></ha-control-scrubber>`,
   "light-color-favorites": () => `<div style="display: flex; gap: 12px; height: var(--feature-height, 42px)">${
     ["#ff2222", "#44ff00", "#3333ff", "#55ffff", "#ff22ff"].map((color) =>
       `<ha-favorite-color-button color="${color}" style="flex: 1; height: 100%; --ha-favorite-color-button-border-radius: var(--feature-border-radius, 12px)"></ha-favorite-color-button>`).join("")}</div>`,
