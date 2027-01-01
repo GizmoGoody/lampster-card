@@ -525,7 +525,7 @@ export class LampsterCard extends LitElement {
     const featuresStyle = look.theme ? "match" : chosen;
     const inConsole = featuresStyle === "console";
     this._sizeInline(inConsole);
-    this._arrangeFeatures();
+    this._arrangeFeatures(inConsole);
     const areas = featuresStyle === "match" ? [] : this._areas(controls, inConsole);
     this._styleControls(controls, inConsole, look);
     this._tile?.classList.toggle("light", look.tone === "light");
@@ -619,13 +619,19 @@ export class LampsterCard extends LitElement {
    * The features below the name in two columns, as Home Assistant's own list
    * of features lays them out: it gives a last one alone in its row both
    * columns. The tile card asks for that only with a feature beside the name.
+   * In a console, the channels set the columns apart, without Home
+   * Assistant's line between them.
    */
-  private _arrangeFeatures(): void {
+  private _arrangeFeatures(inConsole: boolean): void {
     const below = this._tile?.shadowRoot?.querySelector<HTMLElement & { columns?: number }>('hui-card-features[slot="features"]');
     if (!below) return;
     const two = inline(this._config!);
     const columns = two ? 2 : 1;
     if (below.columns !== columns) below.columns = columns;
+    // Set on the list itself: Home Assistant's tile layout sets the line there
+    // too, with a feature beside the name
+    if (inConsole) below.style.setProperty("--ha-card-feature-divider", "none");
+    else below.style.removeProperty("--ha-card-feature-divider");
     const items = [...(below.shadowRoot?.querySelectorAll<HTMLElement>("hui-card-feature") ?? [])];
     const half = two && !lastWideOf(this._config!) && items.length % 2 ? items.at(-1) : undefined;
     for (const item of items) {

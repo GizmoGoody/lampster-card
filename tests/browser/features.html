@@ -50,6 +50,12 @@
       check("V-12, V-13 columns", same(found, { rows, last }), `${name}: ${JSON.stringify(found)}`);
     }
 
+    // The line between the columns
+    for (const [name, lines] of [["match", 2], ["flat", 2], ["console", 0]]) {
+      const found = deep(below[`all features below, ${name}`], "hui-card-feature").filter((el) => parseFloat(getComputedStyle(el).borderInlineStartWidth) > 0).length;
+      check("P-11 lines", found === lines, `${name}: ${found} lines between the columns`);
+    }
+
     // Reduced motion: the rule for it, turned off and then on for every person
     const key = deep(card, "ha-favorite-color-button")[0].shadowRoot;
     const rule = key.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules]).find((r) => r.media?.mediaText.includes("prefers-reduced-motion"));

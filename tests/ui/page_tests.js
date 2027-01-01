@@ -240,6 +240,21 @@
     localStorage.clear();
   });
 
+  test("P-11 lines: none between the columns in Console, and Home Assistant's in Match and Flat", async () => {
+    const found = {};
+    for (const style of ["console", "flat", "match"]) for (const title_row of [false, true]) {
+      localStorage.clear();
+      const card = await show({ entity: lamp, features: all, features_options: { style, title_row }, views: { card_load: "expanded" } });
+      card.layout = "grid";
+      const items = () => deep(tileOf(card), "hui-card-feature");
+      await until(() => items().length === all.length, "the features");
+      await sleep(700);
+      found[`${style}, title row ${title_row ? "on" : "off"}`] = items().filter((el) => parseFloat(getComputedStyle(el).borderInlineStartWidth) > 0).length;
+    }
+    expect(Object.entries(found).every(([name, lines]) => lines === (name.startsWith("console") ? 0 : 2)), `the lines: ${JSON.stringify(found)}`);
+    localStorage.clear();
+  });
+
   test("C-6 new card: starts with The Lampster", async () => {
     const stub = customElements.get("lampster-card").getStubConfig(hass());
     expect(hass().entities[stub.entity]?.platform === "lampster", `it starts with ${stub.entity}`);
