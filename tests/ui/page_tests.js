@@ -175,7 +175,7 @@
     const { saved, section, form } = await editorFor({ entity: lamp, features, fasteners: { spacing: 32 } });
     await section("Features");
     const options = await form("features");
-    await until(() => deep(options, "ha-selector-boolean").length === 1, "the switch");
+    await until(() => deep(options, "ha-selector-boolean").length === 2, "the two switches");
     setForm(options, { title_row: true });
     await until(() => saved.at(-1)?.features_options?.title_row === true, "the switch to be saved");
     const count = (card) => window.cardUi.featuresShown(card).length;
@@ -248,7 +248,7 @@
       });
     };
     const widths = (card) => look(card).areas.map((a) => Math.round(a.width));
-    const config = (name) => ({ type: "custom:lampster-card", entity: lamp, name, style: { finish: "artsy_red" }, features: feature("light-brightness"), views: { card_load: "expanded" } });
+    const config = (name) => ({ type: "custom:lampster-card", entity: lamp, name, style: { finish: "artsy_red" }, features: feature("light-brightness"), features_options: { title_row: true }, views: { card_load: "expanded" } });
     const card = await show(config("L"));
     await until(() => fits(card, 2), "the areas of a short name");
     const [title, state] = widths(card);
