@@ -8,6 +8,8 @@ export const DEFAULT_PATTERN = 17;
 export interface Text {
   text: string;
   shadow: string;
+  /** The same for a control that cannot be used now. */
+  disabled: string;
 }
 
 /** An area in the finish's own color, with the text that reads best on it. */
@@ -38,8 +40,8 @@ export interface Look {
 
 /** The text on a light and on a dark style, as in the card's CSS. */
 const TEXT = {
-  light: { text: "#1d2126", shadow: "0 1px 0 rgba(255, 255, 255, .5)" },
-  dark: { text: "#f4f4f4", shadow: "0 1px 2px rgba(0, 0, 0, .8)" },
+  light: { text: "#1d2126", shadow: "0 1px 0 rgba(255, 255, 255, .5)", disabled: "rgba(0, 0, 0, .38)" },
+  dark: { text: "#f4f4f4", shadow: "0 1px 2px rgba(0, 0, 0, .8)", disabled: "rgba(255, 255, 255, .38)" },
 };
 /** Dark or light text, whichever reads better on a color. */
 export const textOn = (color: string): Text =>

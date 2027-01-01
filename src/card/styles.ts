@@ -29,8 +29,8 @@ export const cardStyles = css`
     --ha-card-background: transparent; --card-background-color: transparent;
     --ha-card-box-shadow: none; --ha-card-border-width: 0; --ha-card-border-color: transparent;
   }
-  .tile.light { --primary-text-color: #1d2126; --secondary-text-color: #3c434b; --disabled-text-color: rgba(0, 0, 0, .38); text-shadow: 0 1px 0 rgba(255, 255, 255, .5); }
-  .tile.dark { --primary-text-color: #f4f4f4; --secondary-text-color: #dadada; --disabled-text-color: rgba(255, 255, 255, .38); text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
+  .tile.light { --primary-text-color: #1d2126; --secondary-text-color: #3c434b; text-shadow: 0 1px 0 rgba(255, 255, 255, .5); }
+  .tile.dark { --primary-text-color: #f4f4f4; --secondary-text-color: #dadada; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
   /* The badge is outside the tile card, and has its colors */
   .icon-badge.light { --secondary-text-color: #3c434b; }
   .icon-badge.dark { --secondary-text-color: #dadada; }

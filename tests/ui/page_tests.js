@@ -279,6 +279,23 @@
     localStorage.clear();
   });
 
+  test("S-9 disabled text: the effect menu of a lamp that is unavailable, on a light and a dark finish, on the same background", async () => {
+    const look = async (entity, finish) => {
+      localStorage.clear();
+      const card = await show({ entity, style: { finish }, features_options: { title_row: true }, features: feature("light-effect") });
+      const menu = await until(() => deep(tileOf(card), "ha-control-select-menu")[0], "the effect menu");
+      const anchor = await until(() => menu.shadowRoot.querySelector(".select-anchor"), "its button");
+      await sleep(800);
+      const back = getComputedStyle(anchor, "::before"), channel = card.shadowRoot.querySelector("#channels .channel");
+      return { off: menu.disabled, text: getComputedStyle(anchor).color, shade: back.opacity, channel: getComputedStyle(channel).backgroundColor };
+    };
+    for (const [finish, text] of [["brushed", "rgba(0, 0, 0, 0.38)"], ["army_black", "rgba(255, 255, 255, 0.38)"]]) {
+      const there = await look("light.lampster_off", finish), gone = await look("light.lampster_gone", finish);
+      expect(!there.off && gone.off && gone.text === text && gone.shade === "0" && gone.shade === there.shade && gone.channel === there.channel, `${finish}: ${JSON.stringify({ there, gone })}`);
+    }
+    localStorage.clear();
+  });
+
   test("C-6 new card: starts with The Lampster", async () => {
     const stub = customElements.get("lampster-card").getStubConfig(hass());
     expect(hass().entities[stub.entity]?.platform === "lampster", `it starts with ${stub.entity}`);
