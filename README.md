@@ -25,7 +25,7 @@ If you used the card that was built into the fork of the integration, remove its
 
 The card is Home Assistant's tile card in a finish of your choice, with The Lampster's head in place of the icon. The light's current color fills the lens. Every tile card option works the same way and appears in the same editor, except **Icon** and **Show entity picture**, because the card shows the head there. Choose the lamp under **Lamp**, above the tile card's options. With **Features position** at **Inline** (the default), the card takes the section's full width, and the features sit below the title in two columns. To put the first one beside the title, turn on **Features in title row** (see below). With **Bottom**, the features are in one column, at the tile card's own width.
 
-![Ten of the finishes: polished and brushed aluminum, rusted steel, painted, Army green and blue, Artsy white and red, Color gold and green](https://raw.githubusercontent.com/GizmoGoody/lampster-card/main/docs/finishes.png)
+![Ten of the finishes: polished and brushed aluminum, rusted steel, painted, Army green and blue, Artsy white and red, Color gold and green, each with Features in title row on](https://raw.githubusercontent.com/GizmoGoody/lampster-card/main/docs/finishes.png)
 
 The name and state are dark or light, whichever reads better on the finish. Rust, wear and splatter are left out right behind their letters, so they stay readable.
 
