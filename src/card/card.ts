@@ -523,6 +523,7 @@ export class LampsterCard extends LitElement {
 
     const featuresStyle = look.theme ? "match" : chosen;
     const inConsole = featuresStyle === "console";
+    this._sizeInline(inConsole);
     const areas = featuresStyle === "match" ? [] : this._areas(controls, inConsole);
     this._styleControls(controls, inConsole, look);
     this._tile?.classList.toggle("light", look.tone === "light");
@@ -612,21 +613,37 @@ export class LampsterCard extends LitElement {
     }
   }
 
-  /** The fasteners, smaller on a single-row card; none is ever left out. */
+  /**
+   * In a console, the feature beside the name has the height of the icon in
+   * every view. On a dashboard, Home Assistant makes it higher once there are
+   * features below it, and its channel would then reach the fasteners.
+   */
+  private _sizeInline(inConsole: boolean): void {
+    const inline = this._tile?.shadowRoot?.querySelector<HTMLElement>('hui-card-features[slot="features-inline"]');
+    if (inConsole) inline?.style.setProperty("--feature-height", "var(--ha-space-9, 36px)");
+    else inline?.style.removeProperty("--feature-height");
+  }
+
+  /**
+   * The fasteners; none is ever left out. They are smaller and closer to the
+   * edge on a single row, and in every view of a card with features beside
+   * its name: the first row then has as little room around its control.
+   */
   private _fasteners(look: Look, frame: HTMLElement, inConsole: boolean): string {
     const { type, color: chosen, spacing } = this._settings!.fasteners;
     if (type === "none") return "";
     const p = this._prefix;
     const W = frame.clientWidth, H = frame.clientHeight;
     const { gaps, ends } = parseSpacing(spacing)!;
-    const compact = H < 80; // a single row
+    const single = H < 80; // a single row
+    const small = single || fullWidth(this._config!);
     // A console takes room around the features: move the fasteners outward
-    const edge = (compact ? 5 : 7) - (inConsole ? 1.5 : 0);
-    const size = type === "rivets" ? (compact ? 6.5 : 8) : (compact ? 7.5 : 9.5);
+    const edge = (small ? 5 : 7) - (inConsole ? 1.5 : 0);
+    const size = type === "rivets" ? (small ? 6.5 : 8) : (small ? 7.5 : 9.5);
     const color = chosen === "match" ? look.metal : resolveColor(chosen, this, look.metal);
     const radius = drawnRadius(parseFloat(getComputedStyle(frame).borderTopLeftRadius) || 12, W, H);
     return `<defs>${fastenerSymbols(p)}</defs>` +
-      fastenerPositions(gaps, W, H, radius, edge, compact && ends)
+      fastenerPositions(gaps, W, H, radius, edge, single && ends)
         .map(([x, y], i) =>
           `<use href="#${p}${type}" color="${color}" x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}"` +
           ` transform="rotate(${type === "rivets" ? 0 : (i * 37) % 90} ${x} ${y})"/>`).join("");
