@@ -32,6 +32,7 @@
     for (const state of ["off", "on", "unavailable", "on"]) { card.hass = makeHass({ [LAMP]: state }); await wait(20); }
     check("V-1 loads", count(card) === 0, "the lamp's state does not change the view");
     check("V-1 loads", await shows(await add("loads expanded", { entity: OTHER_LAMP, views: { card_load: "expanded" } }), 3), "or expanded, when chosen");
+    check("V-1 loads", await shows(await add("loads compact", { entity: OTHER_LAMP, views: { card_load: "compact" } }), 1), "or compact, when chosen");
 
     // The interactions
     const hass = makeHass();
@@ -59,6 +60,7 @@
 
     // Remembered in this browser, for each lamp
     check("V-5 remembered", await shows(await add("again", {}), 1), "loaded again, it is as it was left");
+    check("V-5 remembered", await shows(await add("remembered first", { views: { card_load: "expanded" } }), 1), "also when another view is chosen for loading");
     check("V-5 remembered", count(await add("no view action", { tap_action: { action: "none" }, double_tap_action: { action: "none" } })) === 0, "without an interaction that changes the view, it loads as chosen");
 
     // While the dashboard is edited: expanded, and the dashboard's view is kept
@@ -89,7 +91,7 @@
     check("V-10 note", /select Save.*The compact view/.test(both), "with v1.0.0's options, one note says both");
 
     // Size: the full width in every view with a feature beside the name, as the tile card has it expanded
-    for (const card_load of ["collapsed", "expanded"]) {
+    for (const card_load of ["collapsed", "compact", "expanded"]) {
       const options = async (config) => { localStorage.clear(); return (await add("size", { views: { card_load }, ...config })).getGridOptions(); };
       const inline = await options({}), below = await options({ features_position: "bottom" }), vertical = await options({ vertical: true });
       check("V-11 size", inline.columns === 12 && inline.min_columns === 12 && below.columns === 6 && vertical.columns === 6 && [inline, below, vertical].every((o) => o.rows === "auto" && !("min_rows" in o)), `${card_load}: ${JSON.stringify([inline, below, vertical])}`);

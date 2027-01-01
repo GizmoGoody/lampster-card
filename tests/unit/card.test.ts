@@ -126,6 +126,7 @@ describe("C-1, C-7, E-1, E-5 options", () => {
     expect(error({ fasteners: { size: 3 } })).toBe("Unknown option: fasteners.size. Use type, color or spacing");
     expect(error({ fasteners: { spacing: 3 } })).toMatch(/^Unknown fasteners\.spacing: 3\. Use 0, 2, 4, 8, 16, 32, 64, 0E, .*or 64E$/);
     expect(error({ features_options: { style: "channel" } })).toBe("Unknown features_options.style: channel. Use match, flat or console");
+    expect(error({ views: { card_load: "small" } })).toBe("Unknown views.card_load: small. Use collapsed, compact or expanded");
     expect(error({ finish: "rusted" })).toBe("Unknown option: finish. Use style, fasteners, features_options, badges or views");
     expect(error({ features_position: "inline", view_layout: {}, visibility: [] })).toBe("");
   });
@@ -148,6 +149,9 @@ describe("V-1, V-2, V-6, V-8 views", () => {
   });
   it("notes a compact view without a feature", () => {
     expect(compactNote({ entity, features: [features[0]] })).toMatch(/^The compact view shows no feature yet/);
+    const noView = { tap_action: { action: "none" }, double_tap_action: { action: "none" } };
+    expect(compactNote({ entity, features: [features[0]], ...noView })).toBe("");
+    expect(compactNote({ entity, features: [features[0]], ...noView, views: { card_load: "compact" } })).toMatch(/^The compact view shows no feature yet/);
     expect([compactNote({ entity, features }), compactNote({ entity })]).toEqual(["", ""]);
   });
 });

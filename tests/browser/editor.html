@@ -98,6 +98,8 @@
     check("V-7 editor", same(fields("views"), ["card_load"]) && byId("views").data.card_load === "collapsed", "When the card loads, Collapsed at first");
     await edit("views", { card_load: "expanded" });
     check("V-7 editor", same(last(), { ...base, views: { card_load: "expanded" } }), "and saves another");
+    await edit("views", { card_load: "compact" });
+    check("V-7 editor", same(last(), { ...base, views: { card_load: "compact" } }), "Compact too");
     await edit("views", { card_load: "collapsed" });
     check("V-7 editor", same(last(), base), "but not the default");
     check("V-8 compact", same(fields("compact").map((name) => byId("compact").label(name)), ["Brightness", "light-color-favorites"]) && same(byId("compact").data, { 0: false, 1: false }), "a switch for each feature, off at first, named as Home Assistant names the feature");
