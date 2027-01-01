@@ -24,8 +24,8 @@
 <script>
   runChecks(async () => {
     const size = { height: 230, width: 420 };
-    addCard("late controls, console", { style: "polished", features_style: "console", features: everyFeature, features_position: "inline" }, size);
-    addCard("late controls, flat", { style: "artsy_red", features_style: "flat", features: everyFeature, features_position: "inline" }, size);
+    addCard("late controls, console", { style: "polished", features_style: "console", features: everyFeature, features_position: "inline", title_row: true }, size);
+    addCard("late controls, flat", { style: "artsy_red", features_style: "flat", features: everyFeature, features_position: "inline", title_row: true }, size);
     await wait(500);
     check("P-8 late", !deep(document.getElementById("cards"), "ha-control-slider").length, "the controls are not there yet");
     await checkLooks(3000);

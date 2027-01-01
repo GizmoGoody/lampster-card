@@ -19,12 +19,15 @@
 <script>
   runChecks(async () => {
     // The first feature beside the name, the rest below (two groups)
-    const large = { features: everyFeature, features_position: "inline" };
+    const large = { features: everyFeature, features_position: "inline", title_row: true };
     const size = { height: 230, width: 420 };
     for (const features_style of ["match", "flat", "console"]) {
       addCard(`all features, ${features_style}`, { style: "artsy_red", features_style, fasteners: { spacing: 32 }, ...large }, size);
     }
-    addCard("all features below, console", { style: "polished", features_style: "console", features: everyFeature }, { height: 320, width: 420 });
+    const below = {};
+    for (const features_style of ["match", "flat", "console"]) below[`all features below, ${features_style}`] = addCard(`all features below, ${features_style}`, { style: "polished", features_style, features: everyFeature }, { height: 260, width: 420 });
+    below["all features in one column"] = addCard("all features in one column", { style: "polished", features_style: "console", features: everyFeature, features_position: "bottom" }, { height: 340, width: 420 });
+    below["the last feature in one column"] = addCard("the last feature in one column", { style: "polished", features_style: "console", features: everyFeature, last_full_width: false }, { height: 260, width: 420 });
     const inConsole = (style) => ({ style, features_style: "console", ...large });
     // The owner's features: brightness beside the name, then color and color temperature
     const colors = { fasteners: { spacing: 16 }, head_color: "red", ...large, features: features("light-brightness", "light-color", "light-color-temp", "light-effect") };
@@ -36,6 +39,16 @@
     const card = addCard("pressed key", inConsole("polished"), { ...size, pressed: ["#3333ff"] });
     addCard("no pressed key when off", inConsole("polished"), { ...size, hass: makeHass({}, "off"), pressed: [] });
     await checkLooks();
+
+    // Below the name: two columns, and the last feature alone in its row
+    const columnsOf = (card) => {
+      const at = deep(card, "hui-card-feature").map((el) => el.getBoundingClientRect());
+      return { rows: new Set(at.map((r) => Math.round(r.top))).size, last: Math.round(at.at(-1).width / at[0].width) };
+    };
+    for (const [name, rows, last] of [["all features below, console", 3, 2], ["the last feature in one column", 3, 1], ["all features in one column", 5, 1]]) {
+      const found = columnsOf(below[name]);
+      check("V-12, V-13 columns", same(found, { rows, last }), `${name}: ${JSON.stringify(found)}`);
+    }
 
     // Reduced motion: the rule for it, turned off and then on for every person
     const key = deep(card, "ha-favorite-color-button")[0].shadowRoot;

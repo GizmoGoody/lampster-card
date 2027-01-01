@@ -23,7 +23,7 @@ If you used the card that was built into the fork of the integration, remove its
 
 ## The Lampster card
 
-The card is Home Assistant's tile card in a finish of your choice, with The Lampster's head in place of the icon. The light's current color fills the lens. Every tile card option works the same way and appears in the same editor, except **Icon** and **Show entity picture**, because the card shows the head there. Choose the lamp under **Lamp**, above the tile card's options. The features sit beside the name (**Features position**: **Inline**, the default), and the card then takes the section's full width. Choose **Bottom** to put them below the name, at the tile card's own width.
+The card is Home Assistant's tile card in a finish of your choice, with The Lampster's head in place of the icon. The light's current color fills the lens. Every tile card option works the same way and appears in the same editor, except **Icon** and **Show entity picture**, because the card shows the head there. Choose the lamp under **Lamp**, above the tile card's options. With **Features position** at **Inline** (the default), the card takes the section's full width, and the features sit below the title in two columns. To put the first one beside the title, turn on **Features in title row** (see below). With **Bottom**, the features are in one column, at the tile card's own width.
 
 ![Ten of the finishes: polished and brushed aluminum, rusted steel, painted, Army green and blue, Artsy white and red, Color gold and green](https://raw.githubusercontent.com/GizmoGoody/lampster-card/main/docs/finishes.png)
 
@@ -38,12 +38,15 @@ Below the tile card's options, the **The Lampster** section adds:
   - **Randomize** draws new reflections, rust, wear or splatter, or moves the sheen, and keeps every other setting. Brushed aluminum and None (theme) have nothing to randomize.
 - **Fasteners**:
   - **Fastener type**: Rivets, Phillips, Hex, Socket or None.
-  - **Fastener spacing**: only in the corners, or all the way around at 1/2, 1/4, 1/8, 1/16, 1/32 or 1/64 of the card's length. Every fastener is always drawn. They are smaller when a feature sits beside the name, to fit above it; with **Match style** and **Flat**, some can still be over the edge of a control.
+  - **Fastener spacing**: only in the corners, or all the way around at 1/2, 1/4, 1/8, 1/16, 1/32 or 1/64 of the card's length. Every fastener is always drawn. They are smaller with the features inline, to fit around them; with **Match style** and **Flat**, some can still be over the edge of a control.
   - **Fastener color**: the finish's color (**Match style**), or any color you choose.
-- **Features**: **Features style** (with a finish) is how the features' controls sit on it:
-  - **Match style**: directly on the finish, which shows through them.
-  - **Flat**: each on a patch of the finish's base color, without rust, wear or splatter.
-  - **Console** (the default): each in a channel pressed into the panel. The brightness slider's bar looks like a slatted roll-up door, the color temperature and color markers are round loupes (color's stays in the middle while the spectrum slides under it), the color favorites are keys that press in (the one matching the light stays pressed), and the toggle is a slide.
+- **Features** (the first two are there while **Features position** is **Inline**):
+  - **Features in title row** (off at first): the first feature sits beside the title, also in the collapsed view. The compact view has the first feature turned on for it there. Off, the title row shows only the title, and every feature is below it.
+  - **Last feature full width** (on at first): a last feature alone in its row takes both columns.
+  - **Features style** (with a finish): how the features' controls sit on it:
+    - **Match style**: directly on the finish, which shows through them.
+    - **Flat**: each on a patch of the finish's base color, without rust, wear or splatter.
+    - **Console** (the default): each in a channel pressed into the panel. The brightness slider's bar looks like a slatted roll-up door, the color temperature and color markers are round loupes (color's stays in the middle while the spectrum slides under it), the color favorites are keys that press in (the one matching the light stays pressed), and the toggle is a slide.
 - **Badges**: **Connection badge** (see [Connection badge](#connection-badge)).
 - **Views**: **When the card loads**, and **Show in the compact view** for each feature (see [Views](#views)).
 
@@ -57,7 +60,7 @@ On this card, the color temperature slider moves in steps of 100 K, and The Lamp
 
 The card has three views, and this browser remembers the view each card was left in:
 
-- **Collapsed**: only the title row (name, state and head).
+- **Collapsed**: only the title row (name, state and head), with the first feature beside the title when **Features in title row** is on.
 - **Compact**: the title row and the features that have **Show in the compact view** turned on.
 - **Expanded**: every feature.
 
@@ -65,7 +68,7 @@ The card has three views, and this browser remembers the view each card was left
 
 A tap opens the compact view and a double tap the expanded view. The same again collapses the card. A tap on the head toggles the lamp. Change these under Interactions: each behavior offers **Toggle lamp**, **Compact view**, **Expanded view** and **Cycle through the views** (collapsed, compact, expanded, and back), or a Home Assistant action. A tap between the features changes no view, and the lamp's state never does.
 
-**When the card loads** sets the view the first time: Collapsed (the default) or Expanded. With no interaction set to a view, the card always shows that view.
+**When the card loads** sets the view the first time: Collapsed (the default), Compact or Expanded. With no interaction set to a view, the card always shows that view.
 
 Until a feature is turned on for it, the compact view shows only the title row. While the dashboard is edited, the card says how to turn one on. While the dashboard is edited, and in the editor's preview, the card starts expanded.
 
@@ -112,6 +115,8 @@ hold_action:
 | `fasteners.type` | `rivets`, `phillips`, `hex`, `socket` or `none` | `rivets` |
 | `fasteners.color` | `match` (the finish's color), a theme color or any CSS color | `match` |
 | `fasteners.spacing` | How many gaps each long edge is divided into: `0` (corners only), `2`, `4`, `8`, `16`, `32` or `64`. Add `E` (such as `4E`, or `0E` for ends only) to put one fastener at each end of a single-row card instead of in its corners. The editor shows the spacing without the E, and keeps it | `4` |
+| `features_options.title_row` | `true` or `false`: the first feature sits beside the title, also in the collapsed view. Used only with `features_position: inline` | `false` |
+| `features_options.last_full_width` | `true` or `false`: a last feature alone in its row takes both columns. Used only with `features_position: inline` | `true` |
 | `features_options.style` | `match`, `flat` or `console`. Not used with `none` | `console` |
 | `badges.connection` | `true`, `disconnected` (only when not connected) or `false` | `true` |
 | `views.card_load` | `collapsed`, `compact` or `expanded` | `collapsed` |
@@ -135,7 +140,7 @@ In YAML, change them yourself:
 | `paint_color`, `head_color`, `pattern` | The same names, in the group `style` |
 | `features_style` | `style`, in the group `features_options` |
 
-Some defaults changed too. To keep the earlier look and behavior on a card that did not save these options, add `features_options.style: match`, `features_position: bottom`, `views.card_load: expanded`, `tap_action` with the action `more-info`, and `double_tap_action` with the action `none`.
+Some defaults changed too. To keep the earlier look and behavior on a card that did not save these options, add `features_options.style: match`, `features_position: bottom`, `views.card_load: expanded`, `tap_action` with the action `more-info`, and `double_tap_action` with the action `none`. On a card that did save `features_position: inline`, add `features_options.title_row: true`.
 
 ### The card shows "Custom element does not exist"
 

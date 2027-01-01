@@ -9,9 +9,9 @@ const cards = [];
 window.features = (...types) => types.map((type) => ({ type }));
 window.everyFeature = features("light-brightness", "light-color-temp", "light-color-favorites", "light-effect", "toggle");
 
-window.grouped = ({ style: finish, paint_color, head_color, pattern, features_style, ...config }) => {
+window.grouped = ({ style: finish, paint_color, head_color, pattern, features_style, title_row, last_full_width, ...config }) => {
   const given = (options) => Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined));
-  const style = given({ finish, paint_color, head_color, pattern }), features_options = given({ style: features_style });
+  const style = given({ finish, paint_color, head_color, pattern }), features_options = given({ style: features_style, title_row, last_full_width });
   return {
     type: "custom:lampster-card", entity: "light.the_lampster", ...config, views: { card_load: "expanded", ...config.views },
     ...(Object.keys(style).length ? { style } : {}), ...(Object.keys(features_options).length ? { features_options } : {}),
