@@ -140,6 +140,7 @@ export function styleSlider(slider: HTMLElement & { step?: number }, on: boolean
       }
       :host([lampster-loupe]) .slider .slider-track-cursor::after {${glass("--control-slider-background")}
       }
+      :host([lampster-loupe][lampster-away]) .container:not(.pressed) .slider .slider-track-cursor { display: none; }
     `);
   }
   if (!root.adoptedStyleSheets.includes(sliderSheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, sliderSheet];
@@ -182,6 +183,7 @@ const CONTROL_SHEET = `
   }
   :host([lampster-loupe]) .window { top: 2px; bottom: 2px; width: auto; aspect-ratio: 1;${BEZEL} }
   :host([lampster-loupe]) .window::after { content: ""; position: absolute;${glass("--control-scrubber-background")} }
+  :host([lampster-loupe][lampster-away]) .container:not(.pressed) .window { display: none; }
   :host([lampster-slide]) .switch .background,
   :host([lampster-slide]) .switch:hover .background,
   :host([lampster-slide]) .switch:focus-visible .background { opacity: 0 !important; }

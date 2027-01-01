@@ -59,7 +59,7 @@ The card package's standard checks (STD-1 to STD-12) run on the page standard. S
 | P-7 | Console: the toggle is a slide on a rail | features, pictures |
 | P-8 | Controls that render late are styled too | late |
 | P-9 | The keys press in with a short movement, and at once when the person asks for reduced motion. It is the only movement of the card's own | features |
-| P-10 | Console: the color (hue) marker is the same loupe, in the middle of its control, and the spectrum slides under it. Its glass shows the color it is on, also when the spectrum goes around | features, real HA |
+| P-10 | Console: the color (hue) marker is the same loupe, in the middle of its control, and the spectrum slides under it. Its glass shows the color it is on, also when the spectrum goes around. While the lamp is in white, the hue and saturation loupes are away, except while one is dragged | features, real HA |
 
 ## Color temperature
 

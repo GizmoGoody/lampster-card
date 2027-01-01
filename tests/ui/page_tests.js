@@ -310,6 +310,22 @@
     await until(() => Math.abs(track() - from) > 20, "the spectrum to slide");
     await sleep(400);
     expect(Math.abs(place().off) < 1, `the loupe moved (${place().off})`);
+    // In white, Home Assistant still gives the nearest color: the loupes are away
+    const markers = [marker, part(saturation, ".slider .slider-track-cursor")];
+    const shown = () => markers.filter((el) => getComputedStyle(el).display !== "none").length;
+    const inMode = (color_mode) => {
+      const now = hass(), light = now.states[lamp];
+      card.hass = { ...now, states: { ...now.states, [lamp]: { ...light, attributes: { ...light.attributes, color_mode } } } };
+    };
+    expect(shown() === 2, "a loupe is away in a color");
+    inMode("color_temp");
+    expect(shown() === 0, `${shown()} color loupes in white`);
+    scrubber.pressed = true;
+    await until(() => shown() === 1, "the loupe to show while it is dragged");
+    scrubber.pressed = false;
+    await until(() => shown() === 0, "the loupe to go when it is let go");
+    inMode("rgb");
+    expect(shown() === 2, "the loupes did not come back in a color");
   });
 
   test("P-7 console: the toggle is a slide", async () => {
