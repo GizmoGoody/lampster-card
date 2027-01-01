@@ -30,14 +30,14 @@
 
     const polished = (options) => ({ style: "polished", features: brightness, ...options });
     const kinds = ["rivets", "phillips", "hex", "socket", "none"].map((type) => [type, addCard(`fasteners ${type}`, polished({ fasteners: { type, spacing: 16 } }))]);
-    const row = (spacing) => addCard(`single row, spacing ${spacing}`, { style: "rusted", fasteners: { spacing }, features: brightness, features_position: "inline" }, { height: 56 });
+    const row = (spacing) => addCard(`single row, spacing ${spacing}`, { style: "rusted", fasteners: { spacing }, features: brightness, features_position: "inline", title_row: true }, { height: 56 });
     const rows = Object.fromEntries([0, 2, 4, 8, 16, 32, 64, "0E", "8E"].map((spacing) => [spacing, row(spacing)]));
     const bare = addCard("single row without features, spacing 64", { style: "rusted", fasteners: { spacing: 64 } }, { height: 56 });
     const twoRowsE = addCard("two rows, spacing 8E", polished({ fasteners: { spacing: "8E" } }));
     const twoRows8 = addCard("two rows, spacing 8", polished({ fasteners: { spacing: 8 } }));
 
     for (const features_style of ["match", "flat", "console"]) {
-      addCard(`single row, ${features_style}`, { style: "army_green", features_style, features: brightness, features_position: "inline" }, { height: 56 });
+      addCard(`single row, ${features_style}`, { style: "army_green", features_style, features: brightness, features_position: "inline", title_row: true }, { height: 56 });
       addCard(`two rows, ${features_style}`, { style: "artsy_white", features_style, features: brightness });
     }
     addCard("none, console", { style: "none", features_style: "console", features: brightness });
@@ -47,7 +47,7 @@
     addCard("rusted, own head color", { style: "rusted", head_color: "#d4af37", features: brightness }, { head: "#d4af37" });
     addCard("none, head color", { style: "none", head_color: "#ff8800", features: brightness }, { head: "#ff8800" });
     const paint = addCard("painted, a CSS color", { style: "painted", paint_color: "rgb(200, 30, 90)", features: brightness });
-    const long = addCard("a title that is cut off", { style: "artsy_red", features: brightness, features_position: "inline" }, { height: 56, width: 300 });
+    const long = addCard("a title that is cut off", { style: "artsy_red", features: brightness, features_position: "inline", title_row: true }, { height: 56, width: 300 });
     const patterns = Object.fromEntries([undefined, 17, 0, -17].map((pattern) => [pattern, addCard(`pattern ${pattern}`, polished({ pattern }))]));
     await checkLooks();
 

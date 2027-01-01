@@ -39,7 +39,7 @@ import {
 import { convert, CONVERTED } from "./convert";
 import { cardNotice, noticeStyles } from "./notice";
 import {
-  cardLoadOf, checkConfig, compactNote, connectionBadgeOf, fullWidth, innerTileConfig, INTERACTIONS, MATCH, PREVIEW_VIEW, settings, viewChanges, type Settings,
+  cardLoadOf, checkConfig, compactNote, connectionBadgeOf, fullWidth, inline, innerTileConfig, INTERACTIONS, lastWideOf, MATCH, PREVIEW_VIEW, settings, viewChanges, type Settings,
 } from "./options";
 import { cardStyles } from "./styles";
 import { textLines } from "./title";
@@ -231,7 +231,7 @@ export class LampsterCard extends LitElement {
 
   /**
    * The tile card's grid options, with a height that follows the view (rows:
-   * auto). A tile card with a feature beside its name takes the section's
+   * auto). A tile card with its features inline takes the section's
    * full width; this one does so in every view.
    */
   getGridOptions(): Config {
@@ -524,6 +524,7 @@ export class LampsterCard extends LitElement {
     const featuresStyle = look.theme ? "match" : chosen;
     const inConsole = featuresStyle === "console";
     this._sizeInline(inConsole);
+    this._arrangeFeatures();
     const areas = featuresStyle === "match" ? [] : this._areas(controls, inConsole);
     this._styleControls(controls, inConsole, look);
     this._tile?.classList.toggle("light", look.tone === "light");
@@ -614,6 +615,26 @@ export class LampsterCard extends LitElement {
   }
 
   /**
+   * The features below the name in two columns, as Home Assistant's own list
+   * of features lays them out: it gives a last one alone in its row both
+   * columns. The tile card asks for that only with a feature beside the name.
+   */
+  private _arrangeFeatures(): void {
+    const below = this._tile?.shadowRoot?.querySelector<HTMLElement & { columns?: number }>('hui-card-features[slot="features"]');
+    if (!below) return;
+    const two = inline(this._config!);
+    const columns = two ? 2 : 1;
+    if (below.columns !== columns) below.columns = columns;
+    const items = [...(below.shadowRoot?.querySelectorAll<HTMLElement>("hui-card-feature") ?? [])];
+    const half = two && !lastWideOf(this._config!) && items.length % 2 ? items.at(-1) : undefined;
+    for (const item of items) {
+      item.style.gridColumn = item === half ? "auto" : "";
+      if (item === half) item.style.setProperty("--feature-columns", "2");
+      else item.style.removeProperty("--feature-columns");
+    }
+  }
+
+  /**
    * In a console, the feature beside the name has the height of the icon in
    * every view. On a dashboard, Home Assistant makes it higher once there are
    * features below it, and its channel would then reach the fasteners.
@@ -626,8 +647,8 @@ export class LampsterCard extends LitElement {
 
   /**
    * The fasteners; none is ever left out. They are smaller and closer to the
-   * edge on a single row, and in every view of a card with features beside
-   * its name: the first row then has as little room around its control.
+   * edge on a single row, and in every view of a card with its features
+   * inline, where they clear the channels beside the name and below it.
    */
   private _fasteners(look: Look, frame: HTMLElement, inConsole: boolean): string {
     const { type, color: chosen, spacing } = this._settings!.fasteners;
