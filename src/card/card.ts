@@ -113,6 +113,8 @@ export class LampsterCard extends LitElement {
   // The color temperature sliders followed while dragged, and the console's color keys
   private _following = new WeakSet<HTMLElement>();
   private _swatches: HTMLElement[] = [];
+  // The loupes of the color controls, shown while the lamp is in a color
+  private _colorLoupes: HTMLElement[] = [];
 
   static getConfigElement(): HTMLElement {
     return document.createElement(EDITOR_TYPE);
@@ -187,9 +189,12 @@ export class LampsterCard extends LitElement {
   };
 
   set hass(hass: HomeAssistant) {
+    const lamp = this._config?.entity ?? "";
+    const changed = hass.states[lamp] !== this._hass?.states[lamp];
     this._hass = hass;
     this._inner.hass = this._config ? this._innerHass(hass) : hass;
     this._markPressed();
+    if (changed) this._markColorLoupes();
     const connection = this._config && connectionOf(hass, this._config.entity, this._connection);
     if (connection !== this._connection) {
       this._connection = connection;
@@ -360,6 +365,22 @@ export class LampsterCard extends LitElement {
       const color = inner ? rgbOf(getComputedStyle(inner).backgroundColor) : [];
       const match = Array.isArray(current) && color.length === 3 && color.every((v, i) => Math.abs(v - current[i]) <= 6);
       swatch.toggleAttribute("lampster-pressed", match);
+    }
+  }
+
+  /**
+   * The color controls' loupes are away while the lamp is in white: Home
+   * Assistant then still gives a color (the white's nearest), but it is not
+   * the one chosen. The color temperature's loupe is away in a color the same
+   * way. A color chosen on the control shows at once, before the lamp reports.
+   */
+  private _markColorLoupes(): void {
+    const white = this._hass?.states[this._config?.entity ?? ""]?.attributes.color_mode === "color_temp";
+    for (const control of this._colorLoupes) {
+      control.toggleAttribute("lampster-away", white);
+      if (this._following.has(control)) continue;
+      this._following.add(control);
+      control.addEventListener("value-changed", () => control.removeAttribute("lampster-away"));
     }
   }
 
@@ -584,6 +605,8 @@ export class LampsterCard extends LitElement {
       for (const menu of controls.menus) styleMenu(menu, look.menu);
       this._swatches = inConsole ? controls.swatches : [];
       this._markPressed();
+      this._colorLoupes = [...controls.scrubbers, ...controls.sliders.filter((slider) => slider.getAttribute("mode") === "cursor" && !isTemperature(slider))];
+      this._markColorLoupes();
     } catch (err) {
       console.warn("The Lampster card: could not style the controls", err);
     }
