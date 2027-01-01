@@ -232,12 +232,11 @@ export function styleScrubber(scrubber: HTMLElement, on: boolean, bezel: string)
 
 /**
  * A menu in the finish's own color: its text, icon and arrow in the color
- * that reads best on it, fainter while the lamp is unavailable, and no gray
- * shade of Home Assistant's over it.
+ * that reads best on it, and no gray shade of Home Assistant's over it.
  */
-export function styleMenu(menu: HTMLElement, plain: { text: string; shadow: string; disabled: string } | undefined): void {
+export function styleMenu(menu: HTMLElement, plain: { text: string; shadow: string } | undefined): void {
   for (const [property, value] of [
-    ["--primary-text-color", plain?.text], ["--disabled-color", plain?.disabled], ["text-shadow", plain?.shadow], ["--control-select-menu-background-opacity", plain && "0"],
+    ["--primary-text-color", plain?.text], ["text-shadow", plain?.shadow], ["--control-select-menu-background-opacity", plain && "0"],
   ] as const) {
     if (value) menu.style.setProperty(property, value);
     else menu.style.removeProperty(property);
