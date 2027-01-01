@@ -550,7 +550,7 @@
     ...["console", "match", "flat"].map((style) => ({
       name: `columns, ${style}`,
       config: {
-        entity: lamp, views: { card_load: "expanded" }, style: { head_color: "red", pattern: 98950 }, fasteners: { spacing: 16 }, features_options: { style, title_row: true },
+        entity: lamp, views: { card_load: "expanded" }, style: { head_color: "red" }, fasteners: { spacing: 16 }, features_options: { style, title_row: true },
         features: feature("light-brightness", "light-color", "light-color-temp"),
       },
     })),
