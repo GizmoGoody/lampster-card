@@ -138,6 +138,14 @@ describe("V-1, V-2, V-6, V-8 views", () => {
     const shown = (view: "collapsed" | "compact" | "expanded") => innerTileConfig({ entity, features }, view).features;
     expect([shown("collapsed"), shown("compact"), shown("expanded")]).toEqual([undefined, [features[1]], features]);
   });
+  it("V-12 has the first feature in the collapsed view with title_row, only beside the name", () => {
+    const shown = (view: "collapsed" | "compact" | "expanded", more = {}) => innerTileConfig({ entity, features, features_options: { title_row: true }, ...more }, view).features;
+    expect([shown("collapsed"), shown("compact"), shown("expanded")]).toEqual([[features[0]], [features[1]], features]);
+    expect([shown("collapsed", { features_position: "bottom" }), shown("collapsed", { vertical: true }), shown("collapsed", { features: [] })]).toEqual([undefined, undefined, undefined]);
+    const saved = (more: object) => minimal({ entity, ...more }).features_options;
+    expect([saved({ features_options: { title_row: true } }), saved({ style: { finish: "none" }, features_options: { title_row: true } })]).toEqual([{ title_row: true }, { title_row: true }]);
+    expect([saved({ features_options: { title_row: false } }), saved({ features_position: "bottom", features_options: { title_row: true } })]).toEqual([undefined, undefined]);
+  });
   it("gives the tile card actions it can do", () => {
     const { tap_action, icon_tap_action, double_tap_action, hold_action } = innerTileConfig({ entity, hold_action: { action: "toggle-lamp" } }, "collapsed");
     expect([tap_action.action, icon_tap_action, double_tap_action.action, hold_action]).toEqual(["fire-dom-event", { action: "toggle" }, "fire-dom-event", { action: "toggle" }]);

@@ -40,10 +40,12 @@ Below the tile card's options, the **The Lampster** section adds:
   - **Fastener type**: Rivets, Phillips, Hex, Socket or None.
   - **Fastener spacing**: only in the corners, or all the way around at 1/2, 1/4, 1/8, 1/16, 1/32 or 1/64 of the card's length. Every fastener is always drawn. They are smaller when a feature sits beside the name, to fit above it; with **Match style** and **Flat**, some can still be over the edge of a control.
   - **Fastener color**: the finish's color (**Match style**), or any color you choose.
-- **Features**: **Features style** (with a finish) is how the features' controls sit on it:
-  - **Match style**: directly on the finish, which shows through them.
-  - **Flat**: each on a patch of the finish's base color, without rust, wear or splatter.
-  - **Console** (the default): each in a channel pressed into the panel. The brightness slider's bar looks like a slatted roll-up door, the color temperature and color markers are round loupes (color's stays in the middle while the spectrum slides under it), the color favorites are keys that press in (the one matching the light stays pressed), and the toggle is a slide.
+- **Features**:
+  - **Features in title row** (off at first): the first feature also sits beside the title in the collapsed view. The compact and expanded views are the same either way. It is there while the features are inline (**Features position**).
+  - **Features style** (with a finish): how the features' controls sit on it:
+    - **Match style**: directly on the finish, which shows through them.
+    - **Flat**: each on a patch of the finish's base color, without rust, wear or splatter.
+    - **Console** (the default): each in a channel pressed into the panel. The brightness slider's bar looks like a slatted roll-up door, the color temperature and color markers are round loupes (color's stays in the middle while the spectrum slides under it), the color favorites are keys that press in (the one matching the light stays pressed), and the toggle is a slide.
 - **Badges**: **Connection badge** (see [Connection badge](#connection-badge)).
 - **Views**: **When the card loads**, and **Show in the compact view** for each feature (see [Views](#views)).
 
@@ -57,7 +59,7 @@ On this card, the color temperature slider moves in steps of 100 K, and The Lamp
 
 The card has three views, and this browser remembers the view each card was left in:
 
-- **Collapsed**: only the title row (name, state and head).
+- **Collapsed**: only the title row (name, state and head), with the first feature beside the title when **Features in title row** is on.
 - **Compact**: the title row and the features that have **Show in the compact view** turned on.
 - **Expanded**: every feature.
 
@@ -65,7 +67,7 @@ The card has three views, and this browser remembers the view each card was left
 
 A tap opens the compact view and a double tap the expanded view. The same again collapses the card. A tap on the head toggles the lamp. Change these under Interactions: each behavior offers **Toggle lamp**, **Compact view**, **Expanded view** and **Cycle through the views** (collapsed, compact, expanded, and back), or a Home Assistant action. A tap between the features changes no view, and the lamp's state never does.
 
-**When the card loads** sets the view the first time: Collapsed (the default) or Expanded. With no interaction set to a view, the card always shows that view.
+**When the card loads** sets the view the first time: Collapsed (the default), Compact or Expanded. With no interaction set to a view, the card always shows that view.
 
 Until a feature is turned on for it, the compact view shows only the title row. While the dashboard is edited, the card says how to turn one on. While the dashboard is edited, and in the editor's preview, the card starts expanded.
 
@@ -112,6 +114,7 @@ hold_action:
 | `fasteners.type` | `rivets`, `phillips`, `hex`, `socket` or `none` | `rivets` |
 | `fasteners.color` | `match` (the finish's color), a theme color or any CSS color | `match` |
 | `fasteners.spacing` | How many gaps each long edge is divided into: `0` (corners only), `2`, `4`, `8`, `16`, `32` or `64`. Add `E` (such as `4E`, or `0E` for ends only) to put one fastener at each end of a single-row card instead of in its corners. The editor shows the spacing without the E, and keeps it | `4` |
+| `features_options.title_row` | `true` or `false`: the first feature also sits beside the title in the collapsed view. Used only with the features inline | `false` |
 | `features_options.style` | `match`, `flat` or `console`. Not used with `none` | `console` |
 | `badges.connection` | `true`, `disconnected` (only when not connected) or `false` | `true` |
 | `views.card_load` | `collapsed`, `compact` or `expanded` | `collapsed` |

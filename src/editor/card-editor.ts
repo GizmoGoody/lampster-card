@@ -8,7 +8,7 @@ import {
 } from "@gizmogoody/card-package";
 import { DOMAIN, TILE_EDITOR_TYPE } from "../const";
 import { convert } from "../card/convert";
-import { CARD_LOADS, cardLoadOf, checkConfig, connectionBadgeOf, featuresOf, GROUPS, INTERACTIONS, MATCH, minimal, OWN_KEYS, PREVIEW_VIEW, settings, tileConfig, type Settings } from "../card/options";
+import { CARD_LOADS, cardLoadOf, checkConfig, connectionBadgeOf, featuresOf, GROUPS, inline, INTERACTIONS, MATCH, minimal, OWN_KEYS, PREVIEW_VIEW, settings, tileConfig, titleRowOf, type Settings } from "../card/options";
 import { FASTENERS, fastenerPicture, GAPS, parseSpacing } from "../lampster/fasteners";
 import { collectionOf, COLLECTIONS, RANDOMIZED } from "../lampster/styles";
 
@@ -67,6 +67,17 @@ function fastenerSchema({ finish, fasteners: { color, spacing } }: Settings): Co
       help: { [chosen]: gaps ? `${GAPS.find(([n]) => n === gaps)![1]}: each long edge is divided into ${gaps} equal gaps.` : "Corners: one fastener in each corner." },
     }),
     colorField("color", "Fastener color", "The color of the fasteners.", color, finish === "none" ? "Match style: the head's color." : "Match style: the finish's metal or paint."),
+  ];
+}
+
+function featuresSchema({ finish, features_style }: Settings, beside: boolean): Config[] {
+  return [
+    ...(beside ? [{
+      name: "title_row", label: "Features in title row",
+      helper: "On: the first feature also sits beside the title in the collapsed view. Off: the collapsed view shows only the title row. The compact and expanded views are the same either way.",
+      selector: { boolean: {} },
+    }] : []),
+    ...(finish === "none" ? [] : [featuresStyleField(features_style, "finish")]),
   ];
 }
 
@@ -195,6 +206,7 @@ export class LampsterCardEditor extends LitElement {
     const s = settings(config);
     const what = RANDOMIZED(s.finish);
     const connection = connectionBadgeOf(config);
+    const features = featuresSchema(s, inline(config)), titleRow = titleRowOf(config);
     return html`
       ${deviceField({
         hass, label: "Lamp", entity: config.entity,
@@ -225,14 +237,13 @@ export class LampsterCardEditor extends LitElement {
           </div>
           ${s.fasteners.type === "none" ? nothing
             : this._form("fasteners", fastenerSchema(s), { spacing: String(parseSpacing(s.fasteners.spacing)!.gaps), color: s.fasteners.color }, this._fastenersChanged)}`)}
-        ${s.finish === "none" ? nothing
-          : innerSection("Features", this._form("features", [featuresStyleField(s.features_style, "finish")], { style: s.features_style }, (changes) => this._saveGroup("features_options", changes)))}
+        ${features.length ? innerSection("Features", this._form("features", features, { title_row: titleRow, style: s.features_style }, (changes) => this._saveGroup("features_options", changes))) : nothing}
         ${innerSection("Badges", this._form("badges", [connectionBadgeField(connection, "lamp", {
           true: "Show: Connected, Resting (the lamp is off, and Home Assistant let go of the connection) or Not connected.",
           disconnected: "Show only when not connected: only while the lamp cannot be reached.",
         })], toForm({ connection }, GROUPS.badges), (changes) => this._saveGroup("badges", fromForm(changes, GROUPS.badges))))}
         ${innerSection("Views", html`
-          ${this._form("views", [cardLoadField(cardLoadOf(config), CARD_LOADS)], { card_load: cardLoadOf(config) }, (changes) => this._saveGroup("views", changes))}
+          ${this._form("views", [cardLoadField(cardLoadOf(config), CARD_LOADS, titleRow ? { collapsed: "Collapsed: shows the title row, with the first feature beside the title." } : {})], { card_load: cardLoadOf(config) }, (changes) => this._saveGroup("views", changes))}
           ${this._compactSwitches(hass, featuresOf(config))}`)}
       `)}`;
   }

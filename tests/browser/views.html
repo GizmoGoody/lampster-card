@@ -97,6 +97,21 @@
       check("V-11 size", inline.columns === 12 && inline.min_columns === 12 && below.columns === 6 && vertical.columns === 6 && [inline, below, vertical].every((o) => o.rows === "auto" && !("min_rows" in o)), `${card_load}: ${JSON.stringify([inline, below, vertical])}`);
     }
 
+    // Features in title row: the first feature, also when it is not for the compact view
+    localStorage.clear();
+    const later = [{ type: "toggle" }, compact, { type: "light-color-temp" }], on = { title_row: true };
+    card = await add("title row", { features: later, features_options: on });
+    const high = card.getBoundingClientRect().height;
+    check("V-12 title row", await shows(card, 1) && tileOf(card).config.features[0].type === "toggle" && fasteners(card) > 0 && card.shadowRoot.querySelectorAll("#channels .channel").length === 1, "collapsed, the first feature is beside the title, in its channel");
+    tileOf(card).perform("tap_action");
+    check("V-12 title row", await shows(card, 1) && tileOf(card).config.features[0].type === "light-brightness", "the compact view has its own features");
+    tileOf(card).perform("double_tap_action");
+    check("V-12 title row", await shows(card, 3), "and the expanded view every one");
+    localStorage.clear();
+    const off = await add("title row off", { features: later });
+    check("V-12 title row", count(off) === 0 && Math.abs(off.getBoundingClientRect().height - high) < 1, `off shows none, and the row is as high (${high} px)`);
+    check("V-12 title row", count(await add("title row, below", { features: later, features_options: on, features_position: "bottom" })) === 0, "none with the features below the name");
+
     // Wrong options
     const refusal = (bad) => {
       try { document.createElement(cardType).setConfig({ ...base, ...bad }); } catch (err) { return err.message; }

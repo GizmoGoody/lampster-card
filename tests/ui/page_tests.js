@@ -169,6 +169,35 @@
     localStorage.clear();
   });
 
+  test("V-12 features in title row: chosen in the editor, the first feature is beside the title when collapsed, clear of the fasteners", async () => {
+    localStorage.clear();
+    const features = feature("light-brightness", "light-color-temp", "light-effect");
+    const { saved, section, form } = await editorFor({ entity: lamp, features, fasteners: { spacing: 32 } });
+    await section("Features");
+    const options = await form("features");
+    await until(() => deep(options, "ha-selector-boolean").length === 1, "the switch");
+    setForm(options, { title_row: true });
+    await until(() => saved.at(-1)?.features_options?.title_row === true, "the switch to be saved");
+    const count = (card) => window.cardUi.featuresShown(card).length;
+    const plain = await show({ entity: lamp, features });
+    plain.layout = "grid";
+    await sleep(500);
+    expect(count(plain) === 0, "a feature shows when it is off");
+    const card = await show(saved.at(-1));
+    card.layout = "grid"; // as in a dashboard's section
+    await until(() => count(card) === 1, "the first feature");
+    await sleep(1500);
+    const slider = deep(tileOf(card), "ha-control-slider")[0].getBoundingClientRect(), title = tileOf(card).shadowRoot.querySelector("ha-tile-info").getBoundingClientRect();
+    const [height, before] = [card, plain].map((el) => el.getBoundingClientRect().height);
+    expect(Math.abs(height - before) < 1 && slider.left >= title.right - 1 && Math.abs(slider.height - 36) < 1, `the slider is not beside the title (${height} px high, ${before} without; the slider ${slider.height})`);
+    const drawn = [...card.shadowRoot.querySelectorAll("#fasteners use")].map((el) => el.getBoundingClientRect());
+    const over = drawn.filter((r) => r.left < slider.right && r.right > slider.left && r.top < slider.bottom && r.bottom > slider.top);
+    expect(drawn.length > 60 && !over.length, `${over.length} of ${drawn.length} fasteners over the slider`);
+    await realClick(tileOf(card).shadowRoot.querySelector("ha-tile-info"), 2);
+    await until(() => count(card) === 3, "every feature in the expanded view");
+    localStorage.clear();
+  });
+
   test("C-6 new card: starts with The Lampster", async () => {
     const stub = customElements.get("lampster-card").getStubConfig(hass());
     expect(hass().entities[stub.entity]?.platform === "lampster", `it starts with ${stub.entity}`);
@@ -445,6 +474,10 @@
     ...["match", "console"].map((features_style) => ({
       name: `color and color temperature, ${features_style}`,
       config: { ...large, style: { head_color: "red" }, fasteners: { spacing: 16 }, features_options: { style: features_style }, features: feature("light-brightness", "light-color", "light-color-temp", "light-effect") },
+    })),
+    ...[false, true].map((title_row) => ({
+      name: `collapsed, features in title row ${title_row ? "on" : "off"}`,
+      config: { ...large, views: { card_load: "collapsed" }, style: { head_color: "red" }, fasteners: { spacing: 16 }, features_options: { title_row } },
     })),
     { name: "white light", config: { ...large, entity: "light.lampster_white", style: { finish: "rusted" } } },
     { name: "off", config: { ...large, entity: "light.lampster_off", style: { finish: "color_red" } }, ...below("color_red") },
