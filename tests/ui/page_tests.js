@@ -122,7 +122,7 @@
       header.scrollIntoView({ block: "center" });
       await sleep(300);
       await realClick(header);
-      const compact = () => deep(deep(editor(), "ha-form").find((form) => form.id === "compact"), "ha-switch");
+      const compact = () => deep(deep(editor(), ".feature-switches ha-form")[0], "ha-switch");
       await until(() => compact().length === 1 && isShown(compact()[0]), "the only feature's switch");
       await sleep(800); // the section opens
       compact()[0].scrollIntoView({ block: "center" });
@@ -240,7 +240,7 @@
     localStorage.clear();
   });
 
-  test("P-11 columns: no line and 12 px between them in every features style, and the feature beside the title over the second column, clear of the fasteners", async () => {
+  test("P-11 columns: no line and 12 px between them in every features style, and the feature beside the title over the second column and 36 px high, clear of the fasteners", async () => {
     const wrong = [];
     for (const style of ["console", "flat", "match"]) for (const title_row of [false, true]) {
       localStorage.clear();
@@ -252,12 +252,47 @@
       const at = items().map((el) => el.getBoundingClientRect()), [left, right] = title_row ? at.slice(1) : at;
       const lines = items().filter((el) => parseFloat(getComputedStyle(el).borderInlineStartWidth) > 0).length, gap = right.left - left.right;
       const apart = title_row ? [at[0].left - right.left, at[0].right - right.right] : [0, 0];
-      const boxes = channels(card).map((el) => el.getBoundingClientRect());
+      const boxes = [...channels(card), ...items()].map((el) => el.getBoundingClientRect()), tall = title_row ? at[0].height : 36;
       const over = [...card.shadowRoot.querySelectorAll("#fasteners use")].map((el) => el.getBoundingClientRect())
         .filter((r) => boxes.some((c) => r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top)).length;
-      if (lines || over || Math.abs(gap - 12) > 0.6 || apart.some((by) => Math.abs(by) > 0.6)) wrong.push(`${style}, title row ${title_row ? "on" : "off"}: ${lines} lines, ${gap} px, ${apart.join(" and ")} px apart, ${over} fasteners over a channel`);
+      if (lines || over || Math.abs(tall - 36) > 0.6 || Math.abs(gap - 12) > 0.6 || apart.some((by) => Math.abs(by) > 0.6)) wrong.push(`${style}, title row ${title_row ? "on" : "off"}: ${lines} lines, ${gap} px, ${apart.join(" and ")} px apart, ${tall} px high, ${over} fasteners over a feature`);
     }
     expect(!wrong.length, wrong.join("; "));
+    localStorage.clear();
+  });
+
+  test("V-14 unavailable: collapsed while the lamp is, without a view action, and back to its view after", async () => {
+    localStorage.clear();
+    const config = { entity: lamp, features: feature("light-brightness", "light-effect"), views: { card_load: "expanded" } };
+    const card = await show(config);
+    const count = () => window.cardUi.featuresShown(card).length;
+    const info = () => tileOf(card).shadowRoot.querySelector("ha-tile-info");
+    await until(() => count() === 2, "the expanded view");
+    const states = hass().states;
+    card.hass = { ...hass(), states: { ...states, [lamp]: { ...states[lamp], state: "unavailable" } } };
+    await until(() => count() === 0, "the collapsed view while the lamp is unavailable");
+    await realClick(info());
+    await sleep(600);
+    expect(count() === 0, "a tap opened it");
+    card.hass = hass();
+    await until(() => count() === 2, "its view again");
+    localStorage.clear();
+  });
+
+  test("S-9 disabled text: the effect menu of a lamp that is unavailable, on a light and a dark finish, on the same background", async () => {
+    const look = async (entity, finish) => {
+      localStorage.clear();
+      const card = await show({ entity, style: { finish }, features_options: { title_row: true }, features: feature("light-effect") });
+      const menu = await until(() => deep(tileOf(card), "ha-control-select-menu")[0], "the effect menu");
+      const anchor = await until(() => menu.shadowRoot.querySelector(".select-anchor"), "its button");
+      await sleep(800);
+      const back = getComputedStyle(anchor, "::before"), channel = card.shadowRoot.querySelector("#channels .channel");
+      return { off: menu.disabled, text: getComputedStyle(anchor).color, shade: back.opacity, channel: getComputedStyle(channel).backgroundColor };
+    };
+    for (const [finish, text] of [["brushed", "rgba(0, 0, 0, 0.38)"], ["army_black", "rgba(255, 255, 255, 0.38)"]]) {
+      const there = await look("light.lampster_off", finish), gone = await look("light.lampster_gone", finish);
+      expect(!there.off && gone.off && gone.text === text && gone.shade === "0" && gone.shade === there.shade && gone.channel === there.channel, `${finish}: ${JSON.stringify({ there, gone })}`);
+    }
     localStorage.clear();
   });
 
@@ -459,7 +494,7 @@
       panel.expanded = true;
       return panel;
     };
-    const form = (id) => until(() => editor.shadowRoot.getElementById(id), `the ${id} form`);
+    const form = (id) => until(() => (id === "compact" ? editor.shadowRoot.querySelector(".feature-switches ha-form") : editor.shadowRoot.getElementById(id)), `the ${id} form`);
     return { editor, saved, tile, section, form };
   };
 
@@ -522,15 +557,24 @@
     ...colors("artsy", ["black", "gold", "green", "red", "white"]), ...colors("color", ["black", "blue", "gold", "green", "red"])];
   const inline = { features: feature("light-brightness", "light-effect") }; // the gallery shows every card expanded
   // Texts below 4.5:1, by name, as a finish's color is never shifted: the
-  // effect menu on four finishes, and the title and state on seven (the
-  // owner's decisions of 2026-12-31)
+  // effect menu on four finishes, and the title and state on eight (the
+  // owner's decisions of 2026-12-31, and of 2027-01-01 for Polished: with some
+  // pattern numbers, its reflections leave dark metal behind the title)
   const menuBelow = ["painted", "army_green", "artsy_red", "color_red"];
-  const titleBelow = ["painted", "army_blue", "army_red", "artsy_red", "color_blue", "color_green", "color_red"];
+  const titleBelow = ["polished", "painted", "army_blue", "army_red", "artsy_red", "color_blue", "color_green", "color_red"];
   const below = (style) => {
     const selector = [titleBelow.includes(style) && "ha-tile-info", menuBelow.includes(style) && "ha-control-select-menu"].filter(Boolean).join(", ");
     return selector ? { unmeasured: { selector, reason: "the finish's own color; see S-6 and S-7" } } : {};
   };
-  gallery(() => [
+  // As in a dashboard's section, where Home Assistant makes the feature beside the title taller once others are below it
+  // (the gallery adds its cards one after the other)
+  const inSection = () => {
+    const each = setInterval(() => {
+      for (const card of deep(document, "lampster-card")) if (card._config?.features_options?.title_row) card.layout = "grid";
+    }, 250);
+    setTimeout(() => clearInterval(each), 60000);
+  };
+  gallery(() => (inSection(), [
     ...styles.map((style) => ({ name: style, config: { entity: lamp, style: { finish: style }, ...inline }, ...below(style) })),
     ...["polished", "rusted", "army_black", "artsy_white"].flatMap((style) => ["match", "flat", "console"].map((features_style) =>
       ({ name: `${style}, ${features_style}, all features`, config: { ...large, style: { finish: style }, features_options: { style: features_style } } }))),
@@ -557,5 +601,10 @@
     { name: "white light", config: { ...large, entity: "light.lampster_white", style: { finish: "rusted" } } },
     { name: "off", config: { ...large, entity: "light.lampster_off", style: { finish: "color_red" } }, ...below("color_red") },
     { name: "unavailable", config: { entity: "light.lampster_gone", style: { finish: "brushed" }, ...inline } },
-  ]);
+    // Disabled text: the effect menu of a lamp that is unavailable, beside the title
+    ...["brushed", "army_black"].map((finish) => ({
+      name: `disabled text, ${finish}`,
+      config: { entity: "light.lampster_gone", style: { finish }, features_options: { title_row: true }, features: feature("light-effect") },
+    })),
+  ]));
 })();

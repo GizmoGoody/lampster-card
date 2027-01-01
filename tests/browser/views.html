@@ -30,7 +30,7 @@
     let card = await add("collapsed", { features_position: "bottom" });
     check("V-1 loads", count(card) === 0, "collapsed when it loads");
     for (const state of ["off", "on", "unavailable", "on"]) { card.hass = makeHass({ [LAMP]: state }); await wait(20); }
-    check("V-1 loads", count(card) === 0, "the lamp's state does not change the view");
+    check("V-1 loads", count(card) === 0, "the lamp's state opens no view");
     check("V-1 loads", await shows(await add("loads expanded", { entity: OTHER_LAMP, views: { card_load: "expanded" } }), 3), "or expanded, when chosen");
     check("V-1 loads", await shows(await add("loads compact", { entity: OTHER_LAMP, views: { card_load: "compact" } }), 1), "or compact, when chosen");
 

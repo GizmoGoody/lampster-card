@@ -50,7 +50,7 @@
       ["pattern 17", { pattern: 17, features: brightness }],
       ["pattern that is not a number", { pattern: "abc", features: brightness }],
       ["lamp off", { style: "rusted", features: brightness }, { hass: "off" }],
-      ["lamp unavailable", { style: "rusted", features: brightness }, { hass: "unavailable" }],
+      ["lamp unavailable", { style: "rusted" }, { hass: "unavailable" }],
       ["pill theme", { style: "polished", fasteners: { spacing: 16 }, features: brightness }, { className: "pill" }],
     ],
   };
@@ -65,7 +65,6 @@
       ...["pill", "scaled", "scaled pill"].flatMap((className) => ["polished", "rusted", "color_gold"].map((style) =>
         [`${style}, ${className}`, { style, features_style: "console", ...inline }, { className }])),
       ["lamp off", { features_style: "console", ...inline }, { hass: "off" }],
-      ["lamp unavailable", { features_style: "console", ...inline }, { hass: "unavailable" }],
     ],
   };
   globalThis.pictureSets = sets;

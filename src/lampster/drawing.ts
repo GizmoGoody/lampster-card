@@ -8,6 +8,8 @@ export const DEFAULT_PATTERN = 17;
 export interface Text {
   text: string;
   shadow: string;
+  /** Whether it is the text for a light or a dark color. */
+  on: "light" | "dark";
 }
 
 /** An area in the finish's own color, with the text that reads best on it. */
@@ -37,9 +39,9 @@ export interface Look {
 }
 
 /** The text on a light and on a dark style, as in the card's CSS. */
-const TEXT = {
-  light: { text: "#1d2126", shadow: "0 1px 0 rgba(255, 255, 255, .5)" },
-  dark: { text: "#f4f4f4", shadow: "0 1px 2px rgba(0, 0, 0, .8)" },
+const TEXT: Record<"light" | "dark", Text> = {
+  light: { text: "#1d2126", shadow: "0 1px 0 rgba(255, 255, 255, .5)", on: "light" },
+  dark: { text: "#f4f4f4", shadow: "0 1px 2px rgba(0, 0, 0, .8)", on: "dark" },
 };
 /** Dark or light text, whichever reads better on a color. */
 export const textOn = (color: string): Text =>
