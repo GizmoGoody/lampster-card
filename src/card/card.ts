@@ -39,7 +39,7 @@ import {
 import { convert, CONVERTED } from "./convert";
 import { cardNotice, noticeStyles } from "./notice";
 import {
-  cardLoadOf, checkConfig, compactNote, connectionBadgeOf, fullWidth, inline, innerTileConfig, INTERACTIONS, lastWideOf, MATCH, PREVIEW_VIEW, settings, titleRowOf, viewChanges, type Settings,
+  cardLoadOf, checkConfig, compactNote, connectionBadgeOf, fullWidth, inline, innerTileConfig, INTERACTIONS, lastWideOf, MATCH, PREVIEW_VIEW, settings, viewChanges, type Settings,
 } from "./options";
 import { cardStyles } from "./styles";
 import { textLines } from "./title";
@@ -647,8 +647,8 @@ export class LampsterCard extends LitElement {
 
   /**
    * The fasteners; none is ever left out. They are smaller and closer to the
-   * edge on a single row, and in every view of a card with features beside
-   * its name: the first row then has as little room around its control.
+   * edge on a single row, and in every view of a card with its features
+   * inline, where they clear the channels beside the name and below it.
    */
   private _fasteners(look: Look, frame: HTMLElement, inConsole: boolean): string {
     const { type, color: chosen, spacing } = this._settings!.fasteners;
@@ -657,7 +657,7 @@ export class LampsterCard extends LitElement {
     const W = frame.clientWidth, H = frame.clientHeight;
     const { gaps, ends } = parseSpacing(spacing)!;
     const single = H < 80; // a single row
-    const small = single || titleRowOf(this._config!);
+    const small = single || fullWidth(this._config!);
     // A console takes room around the features: move the fasteners outward
     const edge = (small ? 5 : 7) - (inConsole ? 1.5 : 0);
     const size = type === "rivets" ? (small ? 6.5 : 8) : (small ? 7.5 : 9.5);

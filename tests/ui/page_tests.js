@@ -215,8 +215,8 @@
       expect(last_full_width ? last > all.width - 30 : Math.abs(last - at[0].width) < 1, `the last feature's width with Last feature full width ${last_full_width ? "on" : "off"} (${told})`);
       const channel = channels(card).map((el) => el.getBoundingClientRect()), drawn = [...card.shadowRoot.querySelectorAll("#fasteners use")].map((el) => el.getBoundingClientRect());
       const controls = [...deep(tileOf(card), "ha-control-slider"), ...deep(tileOf(card), "ha-control-select-menu")].map((el) => el.getBoundingClientRect());
-      const over = drawn.filter((r) => controls.some((c) => r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top));
-      expect(channel.length === features.length && !over.length, `${channel.length} channels, and ${over.length} of ${drawn.length} fasteners over a control`);
+      const over = drawn.filter((r) => [...controls, ...channel].some((c) => r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top));
+      expect(channel.length === features.length && !over.length, `${channel.length} channels, and ${over.length} of ${drawn.length} fasteners over a control or its channel`);
     }
     localStorage.clear();
   });

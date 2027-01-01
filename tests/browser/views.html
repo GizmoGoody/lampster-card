@@ -115,7 +115,7 @@
     const open = await add("title row off, expanded", { features: later, views: { card_load: "expanded" } });
     check("V-12 title row", await shows(open, 3) && tileOf(open).config.features_position === "bottom", "off, every feature is below the name");
     await wait(100);
-    check("N-1 fasteners", parseFloat(open.shadowRoot.querySelector("#fasteners use").getAttribute("width")) === 8, "with nothing beside the name they have their full size");
+    check("N-1 fasteners", parseFloat(open.shadowRoot.querySelector("#fasteners use").getAttribute("width")) === 6.5, "they are small in every view with the features inline");
     localStorage.clear();
     check("V-12 title row", count(await add("title row, below", { features: later, features_options: on, features_position: "bottom" })) === 0, "none with the features below the name");
 
