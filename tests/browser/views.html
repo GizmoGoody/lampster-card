@@ -110,6 +110,13 @@
     localStorage.clear();
     const off = await add("title row off", { features: later });
     check("V-12 title row", count(off) === 0 && Math.abs(off.getBoundingClientRect().height - high) < 1, `off shows none, and the row is as high (${high} px)`);
+    // Off, in the expanded view: every feature below the name (their columns: see features.html)
+    localStorage.clear();
+    const open = await add("title row off, expanded", { features: later, views: { card_load: "expanded" } });
+    check("V-12 title row", await shows(open, 3) && tileOf(open).config.features_position === "bottom", "off, every feature is below the name");
+    await wait(100);
+    check("N-1 fasteners", parseFloat(open.shadowRoot.querySelector("#fasteners use").getAttribute("width")) === 8, "with nothing beside the name they have their full size");
+    localStorage.clear();
     check("V-12 title row", count(await add("title row, below", { features: later, features_options: on, features_position: "bottom" })) === 0, "none with the features below the name");
 
     // Wrong options

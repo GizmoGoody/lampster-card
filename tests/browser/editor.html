@@ -70,7 +70,7 @@
     await set(base);
     check("E-3 fields", same(sections(), ["The Lampster", "Style", "Fasteners", "Features", "Badges", "Views"]), `the sections (${sections().join(", ")})`);
     const fields = (id) => byId(id)?.fields ?? [];
-    check("E-3 fields", same(fields("style"), ["collection", "finish", "head_color"]) && same(fields("fasteners"), ["spacing", "color"]) && same(fields("features"), ["title_row", "style"]), "a metal finish's fields");
+    check("E-3 fields", same(fields("style"), ["collection", "finish", "head_color"]) && same(fields("fasteners"), ["spacing", "color"]) && same(fields("features"), ["title_row", "last_full_width", "style"]), "a metal finish's fields");
     check("E-3 fields", same(["collection", "finish", "head_color"].map((name) => byId("style").label(name)), ["Collection", "Finish", "Head color"])
       && same(["spacing", "color"].map((name) => byId("fasteners").label(name)), ["Fastener spacing", "Fastener color"]) && byId("features").label("style") === "Features style", "the fields' labels");
     const options = (name) => byId("style").field(name).selector.select.options;
@@ -100,8 +100,13 @@
     check("V-12 editor", same(last(), { ...base, features_options: { title_row: true } }) && /first feature beside the title/.test(byId("views").helper("card_load")), `on is saved, and the collapsed view's help says so (${JSON.stringify(last())})`);
     await edit("features", { title_row: false });
     check("V-12 editor", same(last(), base), "off is not");
+    check("V-13 editor", byId("features").label("last_full_width") === "Last feature full width" && byId("features").data.last_full_width === true, "on at first");
+    await edit("features", { last_full_width: false });
+    check("V-13 editor", same(last(), { ...base, features_options: { last_full_width: false } }), "off is saved");
+    await edit("features", { last_full_width: true });
+    check("V-13 editor", same(last(), base), "on is not");
     await set({ ...base, style: { finish: "none" } });
-    check("V-12 editor", same(fields("features"), ["title_row"]), "without a finish it is the only field");
+    check("V-12 editor", same(fields("features"), ["title_row", "last_full_width"]), "without a finish there is no style");
     await set({ ...base, features_position: "bottom" });
     check("V-12 editor", same(fields("features"), ["style"]), "not with the features below the name");
     await set({ ...base, features_position: "bottom", style: { finish: "none" } });
@@ -141,7 +146,7 @@
     await set({ ...base, style: { finish: "rusted", pattern: 4242 }, features_options: { style: "console" } });
     await edit("style", { collection: "none" });
     check("E-5 unused", same(last(), { ...base, style: { finish: "none" } }) && byId("style").data.head_color === "light-grey", `None drops the pattern and the features style, and its head has a color (${JSON.stringify(last())})`);
-    check("E-5 unused", same(fields("style"), ["collection", "head_color"]) && !byId("features") && same(sections(), ["The Lampster", "Style", "Fasteners", "Badges", "Views"]), "and has no fields for them");
+    check("E-5 unused", same(fields("style"), ["collection", "head_color"]) && same(fields("features"), ["title_row", "last_full_width"]) && same(sections(), ["The Lampster", "Style", "Fasteners", "Features", "Badges", "Views"]), "and has no fields for them");
     check("E-5 unused", !byId("style").field("head_color").selector.ui_color.extra_options, "nor a color to match");
     await set({ ...base, style: { finish: "painted", paint_color: "red", pattern: 9, head_color: "amber" } });
     await edit("style", { finish: "brushed" });

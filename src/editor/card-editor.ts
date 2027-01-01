@@ -8,7 +8,7 @@ import {
 } from "@gizmogoody/card-package";
 import { DOMAIN, TILE_EDITOR_TYPE } from "../const";
 import { convert } from "../card/convert";
-import { CARD_LOADS, cardLoadOf, checkConfig, connectionBadgeOf, featuresOf, GROUPS, inline, INTERACTIONS, MATCH, minimal, OWN_KEYS, PREVIEW_VIEW, settings, tileConfig, titleRowOf, type Settings } from "../card/options";
+import { CARD_LOADS, cardLoadOf, checkConfig, connectionBadgeOf, featuresOf, GROUPS, inline, INTERACTIONS, lastWideOf, MATCH, minimal, OWN_KEYS, PREVIEW_VIEW, settings, tileConfig, titleRowOf, type Settings } from "../card/options";
 import { FASTENERS, fastenerPicture, GAPS, parseSpacing } from "../lampster/fasteners";
 import { collectionOf, COLLECTIONS, RANDOMIZED } from "../lampster/styles";
 
@@ -70,11 +70,15 @@ function fastenerSchema({ finish, fasteners: { color, spacing } }: Settings): Co
   ];
 }
 
-function featuresSchema({ finish, features_style }: Settings, beside: boolean): Config[] {
+function featuresSchema({ finish, features_style }: Settings, twoColumns: boolean): Config[] {
   return [
-    ...(beside ? [{
+    ...(twoColumns ? [{
       name: "title_row", label: "Features in title row",
-      helper: "On: the first feature also sits beside the title in the collapsed view. Off: the collapsed view shows only the title row. The compact and expanded views are the same either way.",
+      helper: "On: the first feature sits beside the title, also in the collapsed view. The compact view uses the first feature turned on for it. Off: the title row shows only the title, and every feature sits below it in two columns.",
+      selector: { boolean: {} },
+    }, {
+      name: "last_full_width", label: "Last feature full width",
+      helper: "The features sit below the title in two columns. When the last one ends up alone in its row, it stretches across both columns instead of leaving the other empty.",
       selector: { boolean: {} },
     }] : []),
     ...(finish === "none" ? [] : [featuresStyleField(features_style, "finish")]),
@@ -237,7 +241,7 @@ export class LampsterCardEditor extends LitElement {
           </div>
           ${s.fasteners.type === "none" ? nothing
             : this._form("fasteners", fastenerSchema(s), { spacing: String(parseSpacing(s.fasteners.spacing)!.gaps), color: s.fasteners.color }, this._fastenersChanged)}`)}
-        ${features.length ? innerSection("Features", this._form("features", features, { title_row: titleRow, style: s.features_style }, (changes) => this._saveGroup("features_options", changes))) : nothing}
+        ${features.length ? innerSection("Features", this._form("features", features, { title_row: titleRow, last_full_width: lastWideOf(config), style: s.features_style }, (changes) => this._saveGroup("features_options", changes))) : nothing}
         ${innerSection("Badges", this._form("badges", [connectionBadgeField(connection, "lamp", {
           true: "Show: Connected, Resting (the lamp is off, and Home Assistant let go of the connection) or Not connected.",
           disconnected: "Show only when not connected: only while the lamp cannot be reached.",

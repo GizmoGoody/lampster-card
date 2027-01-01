@@ -7,7 +7,7 @@
   const lamp = "light.lampster";
   const feature = (...types) => types.map((type) => ({ type }));
   const all = feature("light-brightness", "light-color-temp", "light-color-favorites", "light-effect", "toggle");
-  // With the card's defaults: Console, and the features beside the name
+  // With the card's defaults: Console, and the features below the name in two columns
   const large = { entity: lamp, features: all, views: { card_load: "expanded" } };
   const head = (card) => decodeURIComponent(deep(deep(tileOf(card), "ha-tile-icon")[0], "img")[0]?.src ?? "");
   const channels = (card) => [...card.shadowRoot.querySelectorAll("#channels .channel")];
@@ -198,6 +198,29 @@
     localStorage.clear();
   });
 
+  test("V-12, V-13 two columns: every feature is below the title, the last one alone at the full width or not, and a single one too", async () => {
+    const three = feature("light-brightness", "light-color-temp", "light-effect");
+    for (const [features, last_full_width] of [[three, true], [three, false], [three.slice(0, 1), true]]) {
+      localStorage.clear();
+      const card = await show({ entity: lamp, features, fasteners: { spacing: 32 }, features_options: { last_full_width }, views: { card_load: "expanded" } });
+      card.layout = "grid";
+      const items = () => deep(tileOf(card), "hui-card-feature");
+      await until(() => items().length === features.length, "the features");
+      await sleep(1500);
+      const at = items().map((el) => el.getBoundingClientRect()), title = tileOf(card).shadowRoot.querySelector("ha-tile-info").getBoundingClientRect(), all = card.getBoundingClientRect();
+      const told = at.map((r) => [r.left, r.top, r.width].map(Math.round).join(" ")).join(", ");
+      expect(at.every((r) => r.top >= title.bottom), `a feature is not below the title (${told})`);
+      if (features.length === 3) expect(Math.abs(at[0].top - at[1].top) < 1 && at[1].left > at[0].right && at[2].top > at[0].bottom && Math.abs(at[0].width - at[1].width) < 1, `not in two columns (${told})`);
+      const last = at.at(-1).width;
+      expect(last_full_width ? last > all.width - 30 : Math.abs(last - at[0].width) < 1, `the last feature's width with Last feature full width ${last_full_width ? "on" : "off"} (${told})`);
+      const channel = channels(card).map((el) => el.getBoundingClientRect()), drawn = [...card.shadowRoot.querySelectorAll("#fasteners use")].map((el) => el.getBoundingClientRect());
+      const controls = [...deep(tileOf(card), "ha-control-slider"), ...deep(tileOf(card), "ha-control-select-menu")].map((el) => el.getBoundingClientRect());
+      const over = drawn.filter((r) => controls.some((c) => r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top));
+      expect(channel.length === features.length && !over.length, `${channel.length} channels, and ${over.length} of ${drawn.length} fasteners over a control`);
+    }
+    localStorage.clear();
+  });
+
   test("C-6 new card: starts with The Lampster", async () => {
     const stub = customElements.get("lampster-card").getStubConfig(hass());
     expect(hass().entities[stub.entity]?.platform === "lampster", `it starts with ${stub.entity}`);
@@ -270,7 +293,7 @@
   test("N-1 fasteners: clear of the control beside the name in Console, in the compact and the expanded view", async () => {
     const features = [{ type: "light-brightness", views: { compact: true } }, ...feature("light-color-temp", "light-effect")];
     for (const type of ["rivets", "hex"]) {
-      const card = await show({ entity: lamp, features, fasteners: { type, spacing: 32 }, views: { card_load: "expanded" } });
+      const card = await show({ entity: lamp, features, fasteners: { type, spacing: 32 }, features_options: { title_row: true }, views: { card_load: "expanded" } });
       card.layout = "grid"; // as in a dashboard's section, where Home Assistant gives the control more height
       const drawn = () => [...card.shadowRoot.querySelectorAll("#fasteners use")].map((el) => el.getBoundingClientRect());
       for (const [view, clicks, count] of [["expanded", 0, 3], ["compact", 1, 1]]) {
@@ -475,10 +498,14 @@
       name: `color and color temperature, ${features_style}`,
       config: { ...large, style: { head_color: "red" }, fasteners: { spacing: 16 }, features_options: { style: features_style }, features: feature("light-brightness", "light-color", "light-color-temp", "light-effect") },
     })),
-    ...[false, true].map((title_row) => ({
-      name: `collapsed, features in title row ${title_row ? "on" : "off"}`,
-      config: { ...large, views: { card_load: "collapsed" }, style: { head_color: "red" }, fasteners: { spacing: 16 }, features_options: { title_row } },
-    })),
+    // The same card in every view, with Features in title row off and on
+    ...[false, true].flatMap((title_row) => ["collapsed", "compact", "expanded"].map((card_load) => ({
+      name: `${card_load}, features in title row ${title_row ? "on" : "off"}`,
+      config: {
+        entity: lamp, views: { card_load }, style: { head_color: "red" }, fasteners: { spacing: 16 }, features_options: { title_row },
+        features: [{ type: "light-brightness", views: { compact: true } }, ...feature("light-color", "light-color-temp")],
+      },
+    }))),
     { name: "white light", config: { ...large, entity: "light.lampster_white", style: { finish: "rusted" } } },
     { name: "off", config: { ...large, entity: "light.lampster_off", style: { finish: "color_red" } }, ...below("color_red") },
     { name: "unavailable", config: { entity: "light.lampster_gone", style: { finish: "brushed" }, ...inline } },

@@ -23,7 +23,7 @@ If you used the card that was built into the fork of the integration, remove its
 
 ## The Lampster card
 
-The card is Home Assistant's tile card in a finish of your choice, with The Lampster's head in place of the icon. The light's current color fills the lens. Every tile card option works the same way and appears in the same editor, except **Icon** and **Show entity picture**, because the card shows the head there. Choose the lamp under **Lamp**, above the tile card's options. The features sit beside the name (**Features position**: **Inline**, the default), and the card then takes the section's full width. Choose **Bottom** to put them below the name, at the tile card's own width.
+The card is Home Assistant's tile card in a finish of your choice, with The Lampster's head in place of the icon. The light's current color fills the lens. Every tile card option works the same way and appears in the same editor, except **Icon** and **Show entity picture**, because the card shows the head there. Choose the lamp under **Lamp**, above the tile card's options. With **Features position** at **Inline** (the default), the card takes the section's full width, and the features sit below the title in two columns. To put the first one beside the title, turn on **Features in title row** (see below). With **Bottom**, the features are in one column, at the tile card's own width.
 
 ![Ten of the finishes: polished and brushed aluminum, rusted steel, painted, Army green and blue, Artsy white and red, Color gold and green](https://raw.githubusercontent.com/GizmoGoody/lampster-card/main/docs/finishes.png)
 
@@ -40,8 +40,9 @@ Below the tile card's options, the **The Lampster** section adds:
   - **Fastener type**: Rivets, Phillips, Hex, Socket or None.
   - **Fastener spacing**: only in the corners, or all the way around at 1/2, 1/4, 1/8, 1/16, 1/32 or 1/64 of the card's length. Every fastener is always drawn. They are smaller when a feature sits beside the name, to fit above it; with **Match style** and **Flat**, some can still be over the edge of a control.
   - **Fastener color**: the finish's color (**Match style**), or any color you choose.
-- **Features**:
-  - **Features in title row** (off at first): the first feature also sits beside the title in the collapsed view. The compact and expanded views are the same either way. It is there while the features are inline (**Features position**).
+- **Features** (the first two are there while **Features position** is **Inline**):
+  - **Features in title row** (off at first): the first feature sits beside the title, also in the collapsed view. The compact view has the first feature turned on for it there. Off, the title row shows only the title, and every feature is below it.
+  - **Last feature full width** (on at first): a last feature alone in its row takes both columns.
   - **Features style** (with a finish): how the features' controls sit on it:
     - **Match style**: directly on the finish, which shows through them.
     - **Flat**: each on a patch of the finish's base color, without rust, wear or splatter.
@@ -114,7 +115,8 @@ hold_action:
 | `fasteners.type` | `rivets`, `phillips`, `hex`, `socket` or `none` | `rivets` |
 | `fasteners.color` | `match` (the finish's color), a theme color or any CSS color | `match` |
 | `fasteners.spacing` | How many gaps each long edge is divided into: `0` (corners only), `2`, `4`, `8`, `16`, `32` or `64`. Add `E` (such as `4E`, or `0E` for ends only) to put one fastener at each end of a single-row card instead of in its corners. The editor shows the spacing without the E, and keeps it | `4` |
-| `features_options.title_row` | `true` or `false`: the first feature also sits beside the title in the collapsed view. Used only with the features inline | `false` |
+| `features_options.title_row` | `true` or `false`: the first feature sits beside the title, also in the collapsed view. Used only with `features_position: inline` | `false` |
+| `features_options.last_full_width` | `true` or `false`: a last feature alone in its row takes both columns. Used only with `features_position: inline` | `true` |
 | `features_options.style` | `match`, `flat` or `console`. Not used with `none` | `console` |
 | `badges.connection` | `true`, `disconnected` (only when not connected) or `false` | `true` |
 | `views.card_load` | `collapsed`, `compact` or `expanded` | `collapsed` |
@@ -138,7 +140,7 @@ In YAML, change them yourself:
 | `paint_color`, `head_color`, `pattern` | The same names, in the group `style` |
 | `features_style` | `style`, in the group `features_options` |
 
-Some defaults changed too. To keep the earlier look and behavior on a card that did not save these options, add `features_options.style: match`, `features_position: bottom`, `views.card_load: expanded`, `tap_action` with the action `more-info`, and `double_tap_action` with the action `none`.
+Some defaults changed too. To keep the earlier look and behavior on a card that did not save these options, add `features_options.style: match`, `features_position: bottom`, `views.card_load: expanded`, `tap_action` with the action `more-info`, and `double_tap_action` with the action `none`. On a card that did save `features_position: inline`, add `features_options.title_row: true`.
 
 ### The card shows "Custom element does not exist"
 

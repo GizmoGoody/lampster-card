@@ -164,17 +164,21 @@ customElements.define("hui-card-feature", class extends StandIn {
 
 // hui-card-features: a group of features (the tile card has one inline and one below)
 customElements.define("hui-card-features", class extends StandIn {
+  get columns() { return Number(this.getAttribute("columns")) || 1; }
+  set columns(columns) { this.setAttribute("columns", columns); if (this.isConnected) this.connectedCallback(); }
   connectedCallback() {
     const types = this.getAttribute("types").split(",");
-    const columns = this.getAttribute("columns") || 1;
+    const columns = this.columns;
+    const wide = (index) => columns > 1 && index === types.length - 1 && index % columns === 0;
     this.shadowRoot.innerHTML = `<style>
       :host { display: grid; grid-template-columns: repeat(${columns}, minmax(0, 1fr)); gap: 12px var(--feature-column-gap); width: 100%;
         --feature-height: 42px; --feature-border-radius: var(--ha-card-features-border-radius, var(--ha-border-radius-lg, 12px));
-        --feature-column-gap: 24px; --feature-divider-inset: 12px; }
+        --feature-column-gap: var(--ha-card-feature-column-gap, 12px); --feature-divider-inset: 12px; }
       .divided { box-sizing: border-box; margin-inline-start: calc(-1 * var(--feature-divider-inset));
         padding-inline-start: var(--feature-divider-inset); border-inline-start: 1px solid rgba(255, 255, 255, .25); }
+      .wide { grid-column: 1 / -1; }
     </style>` + types.map((type, index) =>
-      `<hui-card-feature type="${type}" class="${index % columns > 0 ? "divided" : ""}"></hui-card-feature>`).join("");
+      `<hui-card-feature type="${type}" class="${index % columns > 0 ? "divided" : ""}${wide(index) ? "wide" : ""}"></hui-card-feature>`).join("");
   }
 });
 
@@ -229,11 +233,11 @@ customElements.define("hui-tile-card", class extends StandIn {
       ha-tile-icon { display: block; width: 36px; height: 36px; border-radius: var(--ha-tile-icon-border-radius, 50%); overflow: hidden; }
       img { width: 36px; height: 36px; }
       ha-tile-info { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--primary-text-color, #fff); }
-      .top hui-card-features { flex: 1.2; }
+      .top hui-card-features { flex: 1.2; --feature-height: 36px; }
     </style><ha-card>
       <div class="top"><ha-tile-icon>${picture ? `<img src="${picture}">` : "icon"}</ha-tile-icon><ha-tile-info>The Lampster</ha-tile-info>
-      ${beside.length ? `<hui-card-features types="${beside}"></hui-card-features>` : ""}</div>
-      ${below.length ? `<hui-card-features columns="${below.length > 1 ? 2 : 1}" types="${below}"></hui-card-features>` : ""}
+      ${beside.length ? `<hui-card-features slot="features-inline" types="${beside}"></hui-card-features>` : ""}</div>
+      ${below.length ? `<hui-card-features slot="features" columns="${inline && below.length > 1 ? 2 : 1}" types="${below}"></hui-card-features>` : ""}
     </ha-card>`;
   }
 });

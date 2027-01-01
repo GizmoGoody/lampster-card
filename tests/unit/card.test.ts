@@ -142,8 +142,11 @@ describe("V-1, V-2, V-6, V-8 views", () => {
     const shown = (view: "collapsed" | "compact" | "expanded", more = {}) => innerTileConfig({ entity, features, features_options: { title_row: true }, ...more }, view).features;
     expect([shown("collapsed"), shown("compact"), shown("expanded")]).toEqual([[features[0]], [features[1]], features]);
     expect([shown("collapsed", { features_position: "bottom" }), shown("collapsed", { vertical: true }), shown("collapsed", { features: [] })]).toEqual([undefined, undefined, undefined]);
+    const position = (more: object, view: "collapsed" | "expanded" = "expanded") => innerTileConfig({ entity, features, ...more }, view).features_position;
+    expect([position({}), position({}, "collapsed"), position({ features_options: { title_row: true } }), position({ features_position: "bottom", features_options: { title_row: true } })]).toEqual(["bottom", "bottom", "inline", "bottom"]);
     const saved = (more: object) => minimal({ entity, ...more }).features_options;
     expect([saved({ features_options: { title_row: true } }), saved({ style: { finish: "none" }, features_options: { title_row: true } })]).toEqual([{ title_row: true }, { title_row: true }]);
+    expect([saved({ features_options: { last_full_width: false } }), saved({ features_options: { last_full_width: true } })]).toEqual([{ last_full_width: false }, undefined]);
     expect([saved({ features_options: { title_row: false } }), saved({ features_position: "bottom", features_options: { title_row: true } })]).toEqual([undefined, undefined]);
   });
   it("gives the tile card actions it can do", () => {
