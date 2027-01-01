@@ -169,6 +169,20 @@
     localStorage.clear();
   });
 
+  test("S-8 corners: the same in every view with a theme of very round corners, on the finish and the tile card", async () => {
+    const found = [];
+    for (const card_load of ["collapsed", "compact", "expanded"]) {
+      localStorage.clear();
+      const card = await show({ entity: lamp, features: [{ type: "light-brightness", views: { compact: true } }, { type: "light-effect" }, { type: "light-color-temp" }], views: { card_load } });
+      card.style.setProperty("--ha-card-border-radius", "60px");
+      card.layout = "grid";
+      await until(() => window.cardUi.featuresShown(card).length === { collapsed: 0, compact: 1, expanded: 3 }[card_load], "the features");
+      await sleep(1500);
+      found.push(...[card.shadowRoot.querySelector(".frame"), deep(tileOf(card), "ha-card")[0]].map((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius)));
+    }
+    expect(found.every((corner) => corner === found[0]) && Math.abs(found[0] - 28) <= 1, `the corners differ (${found.join(", ")})`);
+  });
+
   test("V-12 features in title row: chosen in the editor, the first feature is beside the title when collapsed, clear of the fasteners", async () => {
     localStorage.clear();
     const features = feature("light-brightness", "light-color-temp", "light-effect");
