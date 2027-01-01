@@ -98,7 +98,7 @@ fasteners:
 badges:
   connection: disconnected   # true, disconnected or false
 views:
-  card_load: expanded        # collapsed or expanded
+  card_load: expanded        # collapsed, compact or expanded
 hold_action:
   action: view-cycle         # the card's own actions: toggle-lamp, view-compact, view-expanded, view-cycle
 ```
@@ -114,7 +114,7 @@ hold_action:
 | `fasteners.spacing` | How many gaps each long edge is divided into: `0` (corners only), `2`, `4`, `8`, `16`, `32` or `64`. Add `E` (such as `4E`, or `0E` for ends only) to put one fastener at each end of a single-row card instead of in its corners. The editor shows the spacing without the E, and keeps it | `4` |
 | `features_options.style` | `match`, `flat` or `console`. Not used with `none` | `console` |
 | `badges.connection` | `true`, `disconnected` (only when not connected) or `false` | `true` |
-| `views.card_load` | `collapsed` or `expanded` | `collapsed` |
+| `views.card_load` | `collapsed`, `compact` or `expanded` | `collapsed` |
 | `views.compact`, in a feature | `true` or `false` | `false` |
 
 All other options are the [tile card's](https://www.home-assistant.io/dashboards/tile/), with these defaults of the card's own: `features_position: inline`, `tap_action` opens the compact view, `double_tap_action` the expanded view, and `icon_tap_action` toggles the lamp.
